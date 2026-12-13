@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# git-cleanup-branches — find old local branches and delete them after confirmation.
+#
+# copy to ~/bin
+#
+# Runs three steps, one at a time. Each step lists the branches it found and asks
+# before deleting anything:
+#   1. Branches already merged into the base branch     (deleted with git branch -d)
+#   2. Branches whose remote branch is gone             (deleted with git branch -D)
+#   3. Branches with no commits in the last N days      (deleted with git branch -D)
+#
+# At each prompt:  y = delete all listed,  i = ask for each branch,  n = skip this step.
+#
+# Usage: git-cleanup-branches [-b BASE] [-d DAYS] [-n]
+#   -b BASE   branch to compare against in step 1 (default: develop, else main, else master)
+#   -d DAYS   age limit for step 3 (default: 90)
+#   -n        dry run: list branches but delete nothing
+# On your PATH, it also runs as: git cleanup-branches
+
+set -u
+
+BASE=""
+DAYS=90
+DRY_RUN=0
+PROTECTED_RE='^(develop|main|master)$'
+
+usage() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+
+while getopts "b:d:nh" opt; do
+  case "$opt" in
+    b) BASE="$OPTARG" ;;
+    d) DAYS="$OPTARG" ;;
+    n) DRY_RUN=1 ;;
+    h) usage 0 ;;
+    *) usage 1 ;;
+  esac
+done
+
+git rev-parse --git-dir >/dev/null 2>&1 || { echo "Not inside a git repository." >&2; exit 1; }
+
+case "$DAYS" in ''|*[!0-9]*) echo "-d needs a whole number of days." >&2; exit 1 ;; esac
+
+if [ -z "$BASE" ]; then
+  for b in develop main master; do
+    if git show-ref --verify --quiet "refs/heads/$b"; then BASE="$b"; break; fi
+  done
+fi
+if [ -z "$BASE" ] || ! git rev-parse --verify --quiet "$BASE" >/dev/null; then
+  echo "Can't find base branch '${BASE:-develop/main/master}'. Pass one with -b." >&2
+  exit 1
+fi
+
+CURRENT="$(git symbolic-ref --quiet --short HEAD || true)"
+# Branches checked out in any worktree can't be deleted, so skip them.
+WORKTREE_BRANCHES="$(git worktree list --porcelain | sed -n 's#^branch refs/heads/##p')"
+
+# Prints the branches from stdin that are safe to offer: not protected, not the
+# base, not current, not checked out in a worktree, and still existing.
+filter_branches() {
+  while IFS= read -r br; do
+    [ -z "$br" ] && continue
+    [[ "$br" =~ $PROTECTED_RE ]] && continue
+    [ "$br" = "$BASE" ] && continue
+    [ "$br" = "$CURRENT" ] && continue
+    printf '%s\n' "$WORKTREE_BRANCHES" | grep -qxF -- "$br" && continue
+    git show-ref --verify --quiet "refs/heads/$br" || continue
+    printf '%s\n' "$br"
+  done
+}
+
+ask() {  # ask "question" -> sets REPLY_ANS
+  local ans
+  read -r -p "$1" ans </dev/tty
+  REPLY_ANS="$(printf '%s' "$ans" | tr '[:upper:]' '[:lower:]')"
+}
+
+delete_branch() {  # delete_branch FLAG NAME
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "  (dry run) would run: git branch $1 $2"
+  else
+    git branch "$1" -- "$2" 2>&1 | sed 's/^/  /' || true
+  fi
+}
+
+# run_step TITLE DELETE_FLAG BRANCH_LIST DETAIL_CMD
+run_step() {
+  local title="$1" flag="$2" list="$3" detail_fmt="$4"
+  echo
+  echo "=== $title ==="
+  if [ -z "$list" ]; then
+    echo "None found."
+    return
+  fi
+  local count
+  count="$(printf '%s\n' "$list" | wc -l | tr -d ' ')"
+  printf '%s\n' "$list" | while IFS= read -r br; do
+    git for-each-ref --format="$detail_fmt" "refs/heads/$br" | sed 's/^/  /'
+  done
+  echo
+  ask "Delete these $count branch(es)? [y]es / [i]ndividually / [N]o: "
+  case "$REPLY_ANS" in
+    y|yes)
+      printf '%s\n' "$list" | while IFS= read -r br; do delete_branch "$flag" "$br"; done ;;
+    i)
+      # Read the list from fd 3 so the per-branch prompt can use the terminal.
+      while IFS= read -r br <&3; do
+        ask "  Delete $br? [y/N]: "
+        case "$REPLY_ANS" in y|yes) delete_branch "$flag" "$br" ;; *) echo "  kept $br" ;; esac
+      done 3<<<"$list" ;;
+    *)
+      echo "Skipped." ;;
+  esac
+}
+
+DETAIL='%(committerdate:short)  %(refname:short)  %(contents:subject)'
+
+[ "$DRY_RUN" -eq 1 ] && echo "Dry run: nothing will be deleted."
+echo "Base branch: $BASE   Current branch: ${CURRENT:-(detached)}"
+
+# Step 1: merged into base
+merged="$(git for-each-ref --merged "$BASE" --format='%(refname:short)' refs/heads | filter_branches)"
+run_step "Step 1 of 3: branches merged into $BASE" -d "$merged" "$DETAIL"
+
+# Step 2: upstream gone
+echo
+echo "Fetching and pruning remote-tracking branches..."
+git fetch --all --prune --quiet || echo "Fetch failed; using the remote info already on this machine."
+gone="$(git for-each-ref --format='%(refname:short)|%(upstream:track)' refs/heads \
+        | awk -F'|' '$2 == "[gone]" {print $1}' | filter_branches)"
+run_step "Step 2 of 3: branches whose remote branch is gone (may hold unmerged work)" -D "$gone" "$DETAIL"
+
+# Step 3: stale
+cutoff=$(( $(date +%s) - DAYS * 86400 ))
+stale="$(git for-each-ref --sort=committerdate --format='%(committerdate:unix) %(refname:short)' refs/heads \
+         | awk -v c="$cutoff" '$1 < c {print $2}' | filter_branches)"
+run_step "Step 3 of 3: branches with no commits in $DAYS days (may hold unmerged work)" -D "$stale" "$DETAIL"
+
+echo
+echo "Done."
