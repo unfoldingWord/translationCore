@@ -16,8 +16,12 @@ console.log(`started preloadAiApi`);
 // every platform.
 // `modelUpdates` - `models.checkForUpdates()` compares ~/translationCore/models with the models in the GitHub release
 // (modelUpdater.js), and `models.download(updates, onProgress)` downloads the chosen ones.
+// `logprobs` - `query` with `options.topLogprobs` also returns `tokenLogprobs`, the answer's token probabilities
+// `prefill` - `query` with `options.prefill` sends it as the start of the answer, for the model to continue
+// `tokenCompletion` - `completeTokens({messages, tokenIds, ...})` continues an answer after token ids on a
+// llama.cpp server (the bundled one with `localServer: true`) and returns the generated `bytes`
 const AI_API_FEATURES = Object.freeze({
-  messages: true, localServer: true, modelUpdates: true,
+  messages: true, localServer: true, modelUpdates: true, logprobs: true, prefill: true, tokenCompletion: true,
 });
 
 const localServer = Object.freeze({
@@ -44,6 +48,7 @@ const models = Object.freeze({
 
 window.lmStudio = {
   getApi: (options = {}) => ipcRenderer.invoke('ai-apis:get-api', options),
+  completeTokens: (options = {}) => ipcRenderer.invoke('ai-apis:complete-tokens', options),
   getAvailableModels: (options = {}) => ipcRenderer.invoke('ai-apis:get-available-models', options),
   query: (query, options = {}) => ipcRenderer.invoke('ai-apis:query', query, options),
   localServer,
@@ -53,6 +58,7 @@ window.lmStudio = {
 
 window.AiAPIs = {
   getApi: (options = {}) => ipcRenderer.invoke('ai-apis:get-api', options),
+  completeTokens: (options = {}) => ipcRenderer.invoke('ai-apis:complete-tokens', options),
   getAvailableModels: (options = {}) => ipcRenderer.invoke('ai-apis:get-available-models', options),
   query: (query, options = {}) => ipcRenderer.invoke('ai-apis:query', query, options),
   localServer,
