@@ -20,6 +20,7 @@ const fs = require('fs');
 const http = require('http');
 const net = require('net');
 const path = require('path');
+const { getHardwareInfo, parseListDevices } = require('./hardwareInfo');
 
 const HOST = '127.0.0.1';
 const DEFAULT_START_TIMEOUT_MS = 60 * 1000; // router mode doesn't load a model at startup
@@ -308,6 +309,7 @@ class LlamaServerManager {
     this.logLines = [];
     this.startPromise = null;
     this.version = undefined;
+    this.gpusPromise = null;
   }
 
   /**
@@ -365,7 +367,8 @@ class LlamaServerManager {
   /**
    * @return {{available: boolean, state: string, baseUrl: string|null, apiToken: string|null,
    *   modelsDir: string, models: Array<{id: string, path: string, size: number}>, pid: number|null,
-   *   version: string|null, lastError: string|null, log: string[]}}
+   *   version: string|null, lastError: string|null, log: string[], hardware: object}}
+   *   `hardware` is from getHardwareInfo() (electronite/hardwareInfo.js), for recommending a model.
    */
   getStatus() {
     const running = this.state === 'running';
@@ -380,7 +383,109 @@ class LlamaServerManager {
       version: this.getVersion(),
       lastError: this.lastError,
       log: this.logLines.slice(-50),
+      hardware: this.getHardware(),
     };
+  }
+
+  /**
+   * Lists the GPUs llama-server can use (`llama-server --list-devices`). It runs once per session; the result
+   * is remembered, including an empty list when llama-server isn't bundled, fails or takes too long.
+   * @param {number} [timeoutMs=20000] - stop waiting after this long (starting a GPU driver can be slow)
+   * @return {Promise<Array<object>>} from parseListDevices() in electronite/hardwareInfo.js
+   */
+  listGpus(timeoutMs = 20000) {
+    if (!this.gpusPromise) {
+      this.gpusPromise = this.runListDevices(timeoutMs);
+    }
+    return this.gpusPromise;
+  }
+
+  /**
+   * @param {number} timeoutMs
+   * @return {Promise<Array<object>>} GPUs, or [] on any error
+   */
+  runListDevices(timeoutMs) {
+    const exe = this.getExePath() && path.resolve(this.getExePath()); // absolute, because cwd changes below
+
+    if (!exe) {
+      return Promise.resolve([]);
+    }
+
+    return new Promise((resolve) => {
+      let output = '';
+      let done = false;
+      let proc = null;
+      let timer = null;
+
+      const finish = (reason) => {
+        if (done) {
+          return;
+        }
+        done = true;
+        clearTimeout(timer);
+        const gpus = parseListDevices(output);
+        this.log(`--list-devices ${reason}: ${JSON.stringify(gpus)}`);
+        resolve(gpus);
+      };
+
+      try {
+        proc = this.spawnFn(exe, ['--list-devices'], {
+          cwd: path.dirname(exe),
+          env: { ...process.env },
+          stdio: ['ignore', 'pipe', 'pipe'],
+          windowsHide: true,
+        });
+      } catch (e) {
+        this.log(`--list-devices failed to start: ${e.message}`);
+        resolve([]);
+        return;
+      }
+
+      const onOutput = (data) => {
+        output += String(data);
+      };
+
+      proc.stdout && proc.stdout.on('data', onOutput);
+      proc.stderr && proc.stderr.on('data', onOutput);
+      proc.on('error', e => finish(`error (${e.message})`));
+      proc.on('close', code => finish(`exited with ${code}`));
+      timer = setTimeout(() => {
+        try {
+          proc.kill();
+        } catch (e) {
+          // already gone
+        }
+        finish(`timed out after ${timeoutMs} ms`);
+      }, timeoutMs);
+    });
+  }
+
+  /**
+   * @return {Promise<object>} getHardware() plus `gpus`, from listGpus()
+   */
+  async getHardwareWithGpus() {
+    const gpus = await this.listGpus();
+    return { ...this.getHardware(), gpus };
+  }
+
+  /**
+   * @return {object} getHardwareInfo() for this machine. AVX2 found in an earlier server log is remembered,
+   *   because the log is cleared at each start and only keeps the last lines.
+   */
+  getHardware() {
+    const hardware = getHardwareInfo({
+      platform: this.platform,
+      arch: this.arch,
+      runningUnderARM64Translation: this.runningUnderARM64Translation,
+      logLines: this.logLines,
+    });
+
+    if (hardware.avx2 === null) {
+      hardware.avx2 = this.knownAvx2 === undefined ? null : this.knownAvx2;
+    } else {
+      this.knownAvx2 = hardware.avx2;
+    }
+    return hardware;
   }
 
   /**

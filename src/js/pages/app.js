@@ -56,6 +56,7 @@ if (window && (!window.lmStudio || !window.AiAPIs)) {
     start: (options = {}) => ipcRenderer.invoke('ai-apis:local-server-start', options),
     stop: () => ipcRenderer.invoke('ai-apis:local-server-stop'),
     getStatus: () => ipcRenderer.invoke('ai-apis:local-server-status'),
+    getHardware: () => ipcRenderer.invoke('ai-apis:local-server-hardware'),
     getModels: () => ipcRenderer.invoke('ai-apis:local-server-models'),
   });
 

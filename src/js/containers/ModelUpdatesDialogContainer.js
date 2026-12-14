@@ -7,24 +7,32 @@ import {
   checkForModelUpdates,
   downloadModelUpdates,
   formatBytes,
+  getHardwareInfo,
 } from '../actions/ModelUpdatesActions';
 // components
 import ModelUpdateDialog from '../components/dialogComponents/ModelUpdateDialog';
+import { findOptionalLargestModel, findRecommendedModel } from '../helpers/modelRecommendationHelpers';
 
 /**
  * When opened, checks the AI models in ~/translationCore/models against the release, and lists the missing or
- * changed ones so the user can pick which to download.
+ * changed ones so the user can pick which to download. If the model recommended for this computer is in the
+ * list, it's the only one checked. Otherwise only the updates to models already installed are checked. On a
+ * computer with a newer processor and more than 16 GB, it also mentions the 4B model, unchecked.
  *
  * @class
  *
  * @property {func} translate - the localization function
  * @property {func} onClose - callback when the dialog is closed
+ * @property {func} [onFinished] - callback when everything is done: the dialog closed without a download, or the
+ *   download started from it finished (or failed or was canceled)
  * @property {bool} open - controls whether the dialog is open or closed
  */
-class ModelUpdatesDialogContainer extends React.Component {
+export class ModelUpdatesDialogContainer extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { models: [], selectedModels: [] };
+    this.state = {
+      models: [], selectedModels: [], recommendation: null, optionalModel: null,
+    };
     this._handleClose = this._handleClose.bind(this);
     this._handleDownload = this._handleDownload.bind(this);
     this._handleSelectAll = this._handleSelectAll.bind(this);
@@ -37,20 +45,51 @@ class ModelUpdatesDialogContainer extends React.Component {
 
       confirmOnlineAction(() => {
         checkForModelUpdates(
-          (models) => this.setState({ models, selectedModels: models.map(model => model.name) }),
+          (models) => this._showModels(models),
           this._handleClose,
         );
       }, this._handleClose);
     }
   }
 
+  /**
+   * Shows the models, with the one recommended for this computer checked.
+   * @param {Array<object>} models - from checkForModelUpdates()
+   * @return {Promise<void>}
+   */
+  async _showModels(models) {
+    const hardware = await getHardwareInfo();
+    const recommendation = findRecommendedModel(models, hardware);
+    const optionalModel = findOptionalLargestModel(models, hardware);
+    const selectedModels = recommendation ?
+      [recommendation.model.name] :
+      models.filter(model => model.local).map(model => model.name);
+
+    this.setState({
+      models, selectedModels, recommendation, optionalModel,
+    });
+  }
+
   componentDidCatch(error, info) {
     console.error(error, info);
   }
 
-  _handleClose() {
-    this.setState({ models: [], selectedModels: [] });
+  /**
+   * Clears the models and closes the dialog.
+   */
+  _close() {
+    this.setState({
+      models: [], selectedModels: [], recommendation: null, optionalModel: null,
+    });
     this.props.onClose();
+  }
+
+  /**
+   * Closes the dialog without downloading.
+   */
+  _handleClose() {
+    this._close();
+    this.props.onFinished && this.props.onFinished();
   }
 
   _handleSelectAll() {
@@ -72,13 +111,17 @@ class ModelUpdatesDialogContainer extends React.Component {
   _handleDownload() {
     const { models, selectedModels } = this.state;
     const toDownload = models.filter(model => selectedModels.includes(model.name));
-    this._handleClose();
-    this.props.downloadModelUpdates(toDownload);
+    this._close();
+    Promise.resolve(this.props.downloadModelUpdates(toDownload))
+      .catch(e => console.error('ModelUpdatesDialogContainer - error downloading models', e))
+      .then(() => this.props.onFinished && this.props.onFinished());
   }
 
   render() {
     const { open, translate } = this.props;
-    const { models, selectedModels } = this.state;
+    const {
+      models, selectedModels, recommendation, optionalModel,
+    } = this.state;
 
     if (!models.length) {
       return <div/>;
@@ -90,6 +133,8 @@ class ModelUpdatesDialogContainer extends React.Component {
         models={models}
         translate={translate}
         selectedModels={selectedModels}
+        recommendation={recommendation}
+        optionalModel={optionalModel}
         onModelSelection={this._handleModelSelection}
         onSelectAll={this._handleSelectAll}
         onDownload={this._handleDownload}
@@ -103,6 +148,7 @@ class ModelUpdatesDialogContainer extends React.Component {
 ModelUpdatesDialogContainer.propTypes = {
   translate: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
+  onFinished: PropTypes.func,
   open: PropTypes.bool.isRequired,
   confirmOnlineAction: PropTypes.func.isRequired,
   checkForModelUpdates: PropTypes.func.isRequired,
