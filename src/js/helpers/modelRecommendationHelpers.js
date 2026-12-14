@@ -98,7 +98,7 @@ export function getDedicatedGpu(hardware) {
 
 /**
  * @param {object} hardware - from getHardwareInfo() in ModelUpdatesActions (getStatus().hardware plus `gpus`)
- * @return {{size: string, reasons: string[], gpu?: object}|null} '0.6b' with the reasons, or '1.7b' with none.
+ * @return {{size: string, reasons: string[], gpu: (object|undefined)}|null} '0.6b' with the reasons, or '1.7b' with none.
  *   With a dedicated GPU of at least MIN_GPU_MIB_FOR_LARGER_MODEL, it's '1.7b' with that `gpu`, whatever the
  *   processor or memory. null if the hardware is unknown.
  */
