@@ -32,6 +32,11 @@ const styles = {
     fontWeight: 'normal',
   },
   boldCheckboxLabelStyle: { width: '100%' },
+  recommendation: {
+    color: '#000000',
+    margin: '0px 0px 15px',
+    lineHeight: '1.5em',
+  },
 };
 
 /**
@@ -52,6 +57,8 @@ function formatDate(isoDate) {
  * @property {bool} open - controls whether the dialog is open or closed
  * @property {array} models - updates from ModelUpdatesActions.checkForModelUpdates()
  * @property {array} selectedModels - names of the checked models
+ * @property {object} [recommendation] - from findRecommendedModel(): the model recommended for this computer
+ * @property {object} [optionalModel] - from findOptionalLargestModel(): a larger model the user could try
  * @property {func} onModelSelection - called with a model name to toggle it
  * @property {func} onSelectAll - toggles all the models
  * @property {func} onDownload - downloads the checked models
@@ -63,6 +70,8 @@ function ModelUpdateDialog({
   models,
   translate,
   selectedModels,
+  recommendation,
+  optionalModel,
   onModelSelection,
   onSelectAll,
   onDownload,
@@ -70,6 +79,11 @@ function ModelUpdateDialog({
   formatBytes,
 }) {
   const allChecked = models.length > 0 && selectedModels.length === models.length;
+  const recommendedName = recommendation ? recommendation.model.name : null;
+  const reasonText = {
+    low_memory: translate('updates.recommended_model_low_memory'),
+    old_processor: translate('updates.recommended_model_old_processor'),
+  };
 
   return (
     <BaseDialog
@@ -88,6 +102,29 @@ function ModelUpdateDialog({
         <h4 style={styles.header}>
           {translate('updates.select_the_models_to_download')}
         </h4>
+        {(recommendation || optionalModel) && (
+          <div style={styles.recommendation} id="recommended-model">
+            {recommendation && translate('updates.recommended_model', {
+              name: recommendedName,
+              size: formatBytes(recommendation.model.size),
+            })}
+            {recommendation && recommendation.reasons.map(reason => (
+              <React.Fragment key={reason}>
+                <br/>
+                {reasonText[reason]}
+              </React.Fragment>
+            ))}
+            {optionalModel && (
+              <React.Fragment>
+                {recommendation && <br/>}
+                {translate('updates.optional_larger_model', {
+                  name: optionalModel.name,
+                  size: formatBytes(optionalModel.size),
+                })}
+              </React.Fragment>
+            )}
+          </div>
+        )}
         <Divider />
         <table style={styles.table}>
           <tbody>
@@ -105,7 +142,9 @@ function ModelUpdateDialog({
                 <tr key={model.name} style={styles.tr}>
                   <td style={styles.firstTd}>
                     <Checkbox
-                      label={model.name}
+                      label={model.name === recommendedName ?
+                        translate('updates.model_recommended_label', { name: model.name }) :
+                        model.name}
                       checked={selectedModels.includes(model.name)}
                       onCheck={() => onModelSelection(model.name)}
                       iconStyle={styles.checkboxIconStyle}
@@ -140,6 +179,8 @@ ModelUpdateDialog.propTypes = {
   models: PropTypes.array.isRequired,
   translate: PropTypes.func.isRequired,
   selectedModels: PropTypes.array.isRequired,
+  recommendation: PropTypes.object,
+  optionalModel: PropTypes.object,
   onModelSelection: PropTypes.func.isRequired,
   onSelectAll: PropTypes.func.isRequired,
   onDownload: PropTypes.func.isRequired,

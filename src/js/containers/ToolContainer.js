@@ -32,6 +32,7 @@ import { addObjectPropertyToManifest } from '../actions/ProjectDetailsActions';
 import { getOriginalLangOwner } from '../helpers/ResourcesHelpers';
 import { DEFAULT_ORIG_LANG_OWNER } from '../common/constants';
 import * as LangHelpers from '../helpers/LanguageHelpers';
+import ConnectedModelUpdatesDialog from './ModelUpdatesDialogContainer';
 
 const styles = {
   container: {
@@ -45,6 +46,40 @@ class ToolContainer extends Component {
     super(props);
     this.makeToolProps = this.makeToolProps.bind(this);
     this.legacyToolsReducer = this.legacyToolsReducer.bind(this);
+    this.showModelUpdates = this.showModelUpdates.bind(this);
+    this.handleModelUpdatesClosed = this.handleModelUpdatesClosed.bind(this);
+    this.handleModelUpdatesFinished = this.handleModelUpdatesFinished.bind(this);
+    this.state = { modelUpdatesOpen: false };
+    // resolves the promise from showModelUpdates() once the model updates dialog (and any download) is done
+    this.resolveModelUpdates = null;
+  }
+
+  componentWillUnmount() {
+    this.handleModelUpdatesFinished();
+  }
+
+  /**
+   * Opens the dialog for downloading AI models for the local AI server (the same as Actions / Check for model
+   * updates), for tools that need models.
+   * @return {Promise<void>} resolves when the dialog is closed and any download started from it has finished
+   */
+  showModelUpdates() {
+    this.handleModelUpdatesFinished(); // a request still waiting is done
+
+    return new Promise(resolve => {
+      this.resolveModelUpdates = resolve;
+      this.setState({ modelUpdatesOpen: true });
+    });
+  }
+
+  handleModelUpdatesClosed() {
+    this.setState({ modelUpdatesOpen: false });
+  }
+
+  handleModelUpdatesFinished() {
+    const resolve = this.resolveModelUpdates;
+    this.resolveModelUpdates = null;
+    resolve && resolve();
   }
 
   UNSAFE_componentWillReceiveProps(nextProps) {
@@ -115,6 +150,7 @@ class ToolContainer extends Component {
       closeLoading: coreApi.closeLoading,
       showIgnorableAlert: coreApi.showIgnorableAlert,
       closeAlert: coreApi.closeAlert,
+      showModelUpdates: this.showModelUpdates,
       appLanguage: code,
       projects,
       username,
@@ -153,6 +189,7 @@ class ToolContainer extends Component {
   render() {
     const {
       Tool,
+      translate,
       supportingToolApis,
     } = this.props;
 
@@ -175,6 +212,12 @@ class ToolContainer extends Component {
             {...activeToolProps}
           />
         </div>
+        <ConnectedModelUpdatesDialog
+          open={this.state.modelUpdatesOpen}
+          translate={translate}
+          onClose={this.handleModelUpdatesClosed}
+          onFinished={this.handleModelUpdatesFinished}
+        />
       </div>
     );
   }

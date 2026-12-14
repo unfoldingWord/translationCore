@@ -20,6 +20,7 @@ const fs = require('fs');
 const http = require('http');
 const net = require('net');
 const path = require('path');
+const { getHardwareInfo } = require('./hardwareInfo');
 
 const HOST = '127.0.0.1';
 const DEFAULT_START_TIMEOUT_MS = 60 * 1000; // router mode doesn't load a model at startup
@@ -365,7 +366,8 @@ class LlamaServerManager {
   /**
    * @return {{available: boolean, state: string, baseUrl: string|null, apiToken: string|null,
    *   modelsDir: string, models: Array<{id: string, path: string, size: number}>, pid: number|null,
-   *   version: string|null, lastError: string|null, log: string[]}}
+   *   version: string|null, lastError: string|null, log: string[], hardware: object}}
+   *   `hardware` is from getHardwareInfo() (electronite/hardwareInfo.js), for recommending a model.
    */
   getStatus() {
     const running = this.state === 'running';
@@ -380,7 +382,28 @@ class LlamaServerManager {
       version: this.getVersion(),
       lastError: this.lastError,
       log: this.logLines.slice(-50),
+      hardware: this.getHardware(),
     };
+  }
+
+  /**
+   * @return {object} getHardwareInfo() for this machine. AVX2 found in an earlier server log is remembered,
+   *   because the log is cleared at each start and only keeps the last lines.
+   */
+  getHardware() {
+    const hardware = getHardwareInfo({
+      platform: this.platform,
+      arch: this.arch,
+      runningUnderARM64Translation: this.runningUnderARM64Translation,
+      logLines: this.logLines,
+    });
+
+    if (hardware.avx2 === null) {
+      hardware.avx2 = this.knownAvx2 === undefined ? null : this.knownAvx2;
+    } else {
+      this.knownAvx2 = hardware.avx2;
+    }
+    return hardware;
   }
 
   /**
