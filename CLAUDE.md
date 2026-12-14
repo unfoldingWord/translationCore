@@ -14,7 +14,7 @@ npm run load-apps       # Initialize submodule checking tools
 npm start               # Runs React dev server + Electron concurrently
 ```
 
-Node >=16.14.0 <16.15 and npm >=7.18.1 are required (enforced via engine-strict).
+Use Node 18 (CI uses 18.19.1). `engines` allows Node >=16.14.0 <19 and npm >=7.18.1 (enforced via engine-strict). Use nvm to switch: `nvm use 18.19.1`.
 
 ## Common Commands
 
@@ -40,7 +40,7 @@ After a Mac build, create the DMG:
 Tools communicate with the host app via a defined API documented in `API.md`.
 
 **Build pipeline:**
-1. `craco.config.js` overrides the Create React App webpack config. It copies `tcResources`, `src/tC_apps`, `src/locale`, the preload scripts (`preloadSplash.js`, `preloadAiApi.js`) and other assets into `build/`. A new preload or other file that the main process loads at runtime must be added there. Run with Node 16: Node 20 fails with `ERR_OSSL_EVP_UNSUPPORTED`.
+1. `craco.config.js` overrides the Create React App webpack config. It copies `tcResources`, `src/tC_apps`, `src/locale`, the preload scripts (`preloadSplash.js`, `preloadAiApi.js`) and other assets into `build/`. A new preload or other file that the main process loads at runtime must be added there. On Node 17+ webpack 4 needs md4, which OpenSSL 3 dropped: `scripts/webpackMd4Fix.js`, required at the top of both webpack configs, maps it to sha256 (`--openssl-legacy-provider` would break Node 16).
 2. `electronite/webpack.config.js` bundles the main process into `build/main.js` (target: electron-main). Modules it `require`s are bundled, but files it loads by path (preloads) are not.
 3. `electronite-packager` packages the combined output per platform.
 

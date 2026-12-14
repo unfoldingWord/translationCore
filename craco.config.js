@@ -1,3 +1,5 @@
+// webpack 4 uses md4, which Node 17+ lacks
+require('./scripts/webpackMd4Fix');
 const { ESLINT_MODES } = require('@craco/craco');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 
