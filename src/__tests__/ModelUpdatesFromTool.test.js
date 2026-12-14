@@ -2,7 +2,7 @@
 import React from 'react';
 import { shallow, configure } from 'enzyme';
 import Adapter from 'enzyme-adapter-react-16';
-import { ModelUpdatesDialogContainer } from '../js/containers/ModelUpdatesDialogContainer';
+import { UnconnectedModelUpdatesDialogContainer as ModelUpdatesDialogContainer } from '../js/containers/ModelUpdatesDialogContainer';
 import ToolContainer from '../js/containers/ToolContainer';
 
 const MODELS = [{ name: 'uw-tw-qwen3-1.7b-Q5_K_M.gguf', size: 1260000000 }];

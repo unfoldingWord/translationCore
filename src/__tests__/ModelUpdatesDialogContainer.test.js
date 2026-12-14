@@ -2,7 +2,7 @@
 import React from 'react';
 import { shallow, configure } from 'enzyme';
 import Adapter from 'enzyme-adapter-react-16';
-import { ModelUpdatesDialogContainer } from '../js/containers/ModelUpdatesDialogContainer';
+import { UnconnectedModelUpdatesDialogContainer as ModelUpdatesDialogContainer } from '../js/containers/ModelUpdatesDialogContainer';
 import ModelUpdateDialog from '../js/components/dialogComponents/ModelUpdateDialog';
 
 const GB = 1000 * 1000 * 1000;
