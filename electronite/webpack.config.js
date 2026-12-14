@@ -1,3 +1,5 @@
+// webpack 4 uses md4, which Node 17+ lacks
+require('../scripts/webpackMd4Fix');
 const path = require('path');
 
 module.exports = {

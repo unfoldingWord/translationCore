@@ -49,7 +49,7 @@ You can view progress or help translate at [Crowdin](https://crowdin.com/project
 
 
 ## Building app locally
-- Use Node 16 (`>=16.14.0 <16.15`). With newer Node versions, the React build fails with `ERR_OSSL_EVP_UNSUPPORTED`.
+- Use Node 18 (CI uses 18.19.1). Node 16.14 and later still works; Node 19 and later are blocked by `engines`.
 - example to build the app for mac: `npm i --legacy-peer-deps && npm run build-macos`
   - or do `build-win` or `build-linux`
   - the build downloads the pinned llama-server (`llamaCppTag` in `package.json`) and bundles it in the app
