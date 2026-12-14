@@ -27,7 +27,7 @@ import { findOptionalLargestModel, findRecommendedModel } from '../helpers/model
  *   download started from it finished (or failed or was canceled)
  * @property {bool} open - controls whether the dialog is open or closed
  */
-export class ModelUpdatesDialogContainer extends React.Component {
+class ModelUpdatesDialogContainer extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
@@ -160,5 +160,9 @@ const mapDispatchToProps = {
   checkForModelUpdates,
   downloadModelUpdates,
 };
+
+// for tests, under another name so importing the default as ModelUpdatesDialogContainer isn't flagged
+// (import/no-named-as-default, an error in CI builds)
+export { ModelUpdatesDialogContainer as UnconnectedModelUpdatesDialogContainer };
 
 export default connect(null, mapDispatchToProps)(ModelUpdatesDialogContainer);

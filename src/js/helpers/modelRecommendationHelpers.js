@@ -15,11 +15,15 @@ export const MIN_CPU_COUNT = 8;
 export const MIN_INTEL_CORE_GENERATION = 8;
 /** AMD processors from before Ryzen (2017). */
 const OLD_AMD_PATTERN = /\bAMD\b.*\b(FX|A\d{1,2}|E\d|Athlon|Phenom|Opteron|Sempron|Turion)\b/i;
-/** Release model names by size, matched by pattern so a new quantization still matches. */
+/**
+ * Release model names by size, matched by pattern so a new quantization still matches. Only uW models
+ * (`uw-tw-*`) are ever recommended or suggested; other models in the list (EXTRA_MODELS in
+ * electronite/modelUpdater.js) are left for the user to choose.
+ */
 export const SMALL_MODEL_PATTERN = /^uw-tw-.*-0\.6b-.*\.gguf$/i;
 export const LARGER_MODEL_PATTERN = /^uw-tw-.*-1\.7b-.*\.gguf$/i;
-/** The optional 4B model (EXTRA_MODELS in electronite/modelUpdater.js, e.g. Qwen3-4B-Instruct-2507-Q4_K_M.gguf). */
-export const LARGEST_MODEL_PATTERN = /(^|[-_])4b([-_.]|$)/i;
+/** The optional uW 4B model, e.g. uw-tw-qwen3-4b-Q5_K_M.gguf (split into parts in the release). */
+export const LARGEST_MODEL_PATTERN = /^uw-tw-.*-4b-.*\.gguf$/i;
 /** The 4B model is suggested only with more memory than this. */
 export const MIN_MEMORY_FOR_LARGEST_MODEL = 16 * GIB;
 
@@ -28,7 +32,7 @@ export const MIN_MEMORY_FOR_LARGEST_MODEL = 16 * GIB;
  * processor or system memory. About twice what the model needs, to be safe: the user can always try a larger model.
  */
 export const MIN_GPU_MIB_FOR_LARGER_MODEL = 4 * 1024;
-/** A dedicated GPU with at least this much can try the 4B model (2.5 GB plus context). Also about twice its need. */
+/** A dedicated GPU with at least this much can try the uW 4B model (2.9 GB plus context). Also about twice its need. */
 export const MIN_GPU_MIB_FOR_LARGEST_MODEL = 8 * 1024;
 
 export const REASON_LOW_MEMORY = 'low_memory';
@@ -167,10 +171,10 @@ export function findRecommendedModel(models, hardware) {
 }
 
 /**
- * Finds the 4B model to mention as something the user could try. It isn't recommended, because it can be slow.
+ * Finds the uW 4B model to mention as something the user could try. It isn't recommended, because it can be slow.
  * @param {Array<{name: string}>} models - e.g. from models.checkForUpdates()
  * @param {object} hardware - from getHardwareInfo() in ModelUpdatesActions
- * @return {object|null} the first 4B model in list order, if there's a dedicated GPU with at least
+ * @return {object|null} the first uW 4B model in list order, if there's a dedicated GPU with at least
  *   MIN_GPU_MIB_FOR_LARGEST_MODEL, or the processor isn't old and there's more than 16 GiB of memory; otherwise null
  */
 export function findOptionalLargestModel(models, hardware) {

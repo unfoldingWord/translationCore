@@ -2,7 +2,7 @@
 import React from 'react';
 import { shallow, configure } from 'enzyme';
 import Adapter from 'enzyme-adapter-react-16';
-import { ModelUpdatesDialogContainer } from '../js/containers/ModelUpdatesDialogContainer';
+import { UnconnectedModelUpdatesDialogContainer as ModelUpdatesDialogContainer } from '../js/containers/ModelUpdatesDialogContainer';
 import ModelUpdateDialog from '../js/components/dialogComponents/ModelUpdateDialog';
 
 const GB = 1000 * 1000 * 1000;
@@ -14,6 +14,7 @@ const MODELS = [
     name: 'uw-tw-qwen3-0.6b-Q6_K.gguf', size: 495 * 1000 * 1000, local: { size: 1, modified: '2026-11-01' },
   },
   { name: 'uw-tw-qwen3-1.7b-Q5_K_M.gguf', size: 1.26 * GB },
+  { name: 'uw-tw-qwen3-4b-Q5_K_M.gguf', size: 2.89 * GB },
 ];
 
 /**
@@ -70,7 +71,7 @@ describe('ModelUpdatesDialogContainer recommendation', () => {
     expect(dialog.prop('selectedModels')).toEqual(['uw-tw-qwen3-1.7b-Q5_K_M.gguf']);
     expect(dialog.prop('recommendation').model.name).toBe('uw-tw-qwen3-1.7b-Q5_K_M.gguf');
     expect(dialog.prop('recommendation').reasons).toEqual([]);
-    expect(dialog.prop('optionalModel').name).toBe('Qwen3-4B-Instruct-2507-Q4_K_M.gguf');
+    expect(dialog.prop('optionalModel').name).toBe('uw-tw-qwen3-4b-Q5_K_M.gguf');
   });
 
   test('checks only the small model on a low-memory computer', async () => {
@@ -100,7 +101,7 @@ describe('ModelUpdatesDialogContainer recommendation', () => {
     expect(window.AiAPIs.localServer.getStatus).not.toHaveBeenCalled();
     expect(dialog.prop('selectedModels')).toEqual(['uw-tw-qwen3-1.7b-Q5_K_M.gguf']);
     expect(dialog.prop('recommendation').gpu.name).toBe('NVIDIA GeForce RTX 3060');
-    expect(dialog.prop('optionalModel').name).toBe('Qwen3-4B-Instruct-2507-Q4_K_M.gguf');
+    expect(dialog.prop('optionalModel').name).toBe('uw-tw-qwen3-4b-Q5_K_M.gguf');
   });
 
   test('without hardware info, checks only updates to installed models', async () => {
@@ -146,13 +147,13 @@ describe('ModelUpdateDialog', () => {
   test('mentions the larger model the user could try, unchecked', () => {
     const wrapper = render({
       model: MODELS[2], size: '1.7b', reasons: [],
-    }, MODELS[0]);
+    }, MODELS[3]);
     const message = wrapper.find('#recommended-model').text();
 
     expect(message).toContain('updates.recommended_model');
     expect(message).toContain('updates.optional_larger_model');
-    expect(message).toContain('Qwen3-4B-Instruct-2507-Q4_K_M.gguf');
-    expect(wrapper.find('Checkbox').at(0).prop('checked')).toBe(false);
+    expect(message).toContain('uw-tw-qwen3-4b-Q5_K_M.gguf');
+    expect(wrapper.find('Checkbox').at(3).prop('checked')).toBe(false);
   });
 
   test('says when a graphics card makes the larger model workable', () => {
