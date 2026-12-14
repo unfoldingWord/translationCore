@@ -166,6 +166,12 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Trust the checkout for git
+        # in the container the checkout is owned by another user, so git refuses it ("dubious ownership")
+        # and update_env.js fails on `git rev-parse HEAD`. checkout@v1 doesn't add this setting itself.
+        # '*' also covers the submodules; the container is thrown away after the job.
+        run: git config --global --add safe.directory '*'
+
       - name: Read version and commit sha
         run: |
           echo "HASH=$(echo $GITHUB_SHA | cut -c1-7)" >> $GITHUB_ENV
