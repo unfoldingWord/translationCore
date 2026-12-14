@@ -9,9 +9,9 @@ import {
   formatBytes,
   getHardwareInfo,
 } from '../actions/ModelUpdatesActions';
-import { findOptionalLargestModel, findRecommendedModel } from '../helpers/modelRecommendationHelpers';
 // components
 import ModelUpdateDialog from '../components/dialogComponents/ModelUpdateDialog';
+import { findOptionalLargestModel, findRecommendedModel } from '../helpers/modelRecommendationHelpers';
 
 /**
  * When opened, checks the AI models in ~/translationCore/models against the release, and lists the missing or
