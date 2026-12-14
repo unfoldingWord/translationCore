@@ -49,7 +49,7 @@ You can view progress or help translate at [Crowdin](https://crowdin.com/project
 
 
 ## Building app locally
-- Use Node 18 (CI uses 18.19.1). Node 16.14 and later still works; Node 19 and later are blocked by `engines`.
+- Use Node 18 (CI uses 18.19.1); `engines` requires `>=18 <19`. `.npmrc` sets `legacy-peer-deps`, so `npm i` and `npm ci` need no extra flag.
 - example to build the app for mac: `npm i --legacy-peer-deps && npm run build-macos`
   - or do `build-win` or `build-linux`
   - the build downloads the pinned llama-server (`llamaCppTag` in `package.json`) and bundles it in the app

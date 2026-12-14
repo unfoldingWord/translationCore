@@ -14,7 +14,7 @@ npm run load-apps       # Initialize submodule checking tools
 npm start               # Runs React dev server + Electron concurrently
 ```
 
-Use Node 18 (CI uses 18.19.1). `engines` allows Node >=16.14.0 <19 and npm >=7.18.1 (enforced via engine-strict). Use nvm to switch: `nvm use 18.19.1`.
+Use Node 18 (CI uses 18.19.1). `engines` requires Node >=18 <19 and npm >=7.18.1 (enforced via engine-strict). `.npmrc` sets `legacy-peer-deps=true`: npm 10 (Node 18) `npm ci` otherwise fails with ERESOLVE on peer deps such as `checking-tool-wrapper` wanting `react-dom@^16.14.0`. Use nvm to switch: `nvm use 18.19.1`.
 
 ## Common Commands
 
