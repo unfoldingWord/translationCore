@@ -40,7 +40,9 @@ AI can run but there's no model, offer to download the uW model that suits the c
    updates to models already installed are checked. Built: `electronite/hardwareInfo.js` (in
    `getStatus().hardware`), `src/js/helpers/modelRecommendationHelpers.js`, and the dialog. Step 3's popup
    and its "Don't ask again" are not being built. With a newer processor and more than 16 GiB of memory, the
-   dialog also says the user could try the 4B model (`EXTRA_MODELS`), which may run slower. It isn't checked.
+   dialog also says the user could try the uW 4B model (`uw-tw-qwen3-4b-*`, split in the release), which may
+   run slower. It isn't checked. Only uW models are ever recommended or suggested (decided 2026-12-14), never
+   `EXTRA_MODELS` such as Qwen3-4B-Instruct.
    **GPUs (2026-12-14):** `llama-server --list-devices` lists the GPUs llama.cpp can use, with their memory.
    A dedicated card with 4 GB or more gets the 1.7B model whatever the processor or memory, and 8 GB or more
    also gets the 4B tip. These are about twice what each model needs, to be safe (doubled 2026-12-14); the

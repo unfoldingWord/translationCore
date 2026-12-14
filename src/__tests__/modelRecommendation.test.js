@@ -38,6 +38,7 @@ const MODELS = [
   { name: 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf', size: 2.5 * GB },
   { name: 'uw-tw-qwen3-0.6b-Q6_K.gguf', size: 495 * 1000 * 1000 },
   { name: 'uw-tw-qwen3-1.7b-Q5_K_M.gguf', size: 1.26 * GB },
+  { name: 'uw-tw-qwen3-4b-Q5_K_M.gguf', size: 2.89 * GB },
 ];
 
 describe('getRecommendedModelSize', () => {
@@ -175,9 +176,9 @@ describe('findRecommendedModel', () => {
 
 describe('findOptionalLargestModel', () => {
   test('mentions the 4B model with a newer processor and more than 16 GB', () => {
-    expect(findOptionalLargestModel(MODELS, hardware()).name).toBe('Qwen3-4B-Instruct-2507-Q4_K_M.gguf');
+    expect(findOptionalLargestModel(MODELS, hardware()).name).toBe('uw-tw-qwen3-4b-Q5_K_M.gguf');
     expect(findOptionalLargestModel(MODELS, pc({ avx2: true, totalMemory: 24 * GIB })).name)
-      .toBe('Qwen3-4B-Instruct-2507-Q4_K_M.gguf');
+      .toBe('uw-tw-qwen3-4b-Q5_K_M.gguf');
   });
 
   test('not with 16 GB or less', () => {
@@ -191,8 +192,12 @@ describe('findOptionalLargestModel', () => {
     expect(findOptionalLargestModel(MODELS, pc({ avx2: true, cpuCount: 2 }))).toBeNull();
   });
 
+  test('only a uW 4B model: not Qwen3-4B, which is in the list too', () => {
+    expect(findOptionalLargestModel(MODELS.slice(0, 3), hardware())).toBeNull();
+  });
+
   test('not when the 4B model is not in the list, or the hardware is unknown', () => {
-    expect(findOptionalLargestModel(MODELS.slice(1), hardware())).toBeNull();
+    expect(findOptionalLargestModel(MODELS.slice(1, 3), hardware())).toBeNull();
     expect(findOptionalLargestModel(MODELS, null)).toBeNull();
   });
 });
@@ -301,7 +306,7 @@ describe('dedicated GPU', () => {
   });
 
   test('8 GB or more also mentions the 4B model', () => {
-    expect(findOptionalLargestModel(MODELS, i5([card(8192)])).name).toBe('Qwen3-4B-Instruct-2507-Q4_K_M.gguf');
+    expect(findOptionalLargestModel(MODELS, i5([card(8192)])).name).toBe('uw-tw-qwen3-4b-Q5_K_M.gguf');
     expect(findOptionalLargestModel(MODELS, i5([card(6144)]))).toBeNull();
   });
 });
