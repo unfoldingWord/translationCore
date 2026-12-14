@@ -77,6 +77,6 @@ describe('AppMenu model updates item', () => {
     await flushPromises();
     wrapper.update();
     expect(hasModelUpdateItem(wrapper)).toBe(false);
-    expect(wrapper.find('MenuItem').length).toBe(4);
+    expect(wrapper.find('MenuItem').length).toBe(5); // app, content, feedback, locale, search
   });
 });

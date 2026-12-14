@@ -6,6 +6,7 @@ import SyncIcon from 'material-ui/svg-icons/notification/sync';
 import UpdateIcon from 'material-ui/svg-icons/action/update';
 import CloudDownloadIcon from 'material-ui/svg-icons/file/cloud-download';
 import SettingsIcon from 'material-ui/svg-icons/action/settings';
+import SearchIcon from '@material-ui/icons/Search';
 import MenuItem from 'material-ui/MenuItem';
 import PopoverMenu from '../components/PopoverMenu';
 import { isLocalServerAvailable } from '../actions/ModelUpdatesActions';
@@ -14,12 +15,14 @@ import FeedbackDialogContainer from './FeedbackDialogContainer';
 import SoftwareUpdatesDialog from './SoftwareUpdateDialog';
 import SourceContentUpdatesDialogContainer from './SourceContentUpdatesDialogContainer';
 import ModelUpdatesDialogContainer from './ModelUpdatesDialogContainer';
+import AlignmentSearchDialogContainer from './AlignmentSearchDialogContainer';
 
 const APP_UPDATE = 'app_update';
 const CONTENT_UPDATE = 'content_update';
 const MODEL_UPDATE = 'model_update';
 const FEEDBACK = 'feedback';
 const APP_LOCALE = 'app_locale';
+const APP_SEARCH = 'app_search';
 
 /**
  * This component renders the global application menu.
@@ -136,6 +139,9 @@ class AppMenu extends React.Component {
           <MenuItem onClick={this.openDialog(APP_LOCALE)}
             primaryText={translate('change_locale')}
             leftIcon={<TranslateIcon/>}/>
+          <MenuItem onClick={this.openDialog(APP_SEARCH)}
+            primaryText={'Search'}
+            leftIcon={<SearchIcon/>}/>
         </PopoverMenu>
 
         <FeedbackDialogContainer open={this.isDialogOpen(FEEDBACK)}
@@ -157,6 +163,10 @@ class AppMenu extends React.Component {
         <ModelUpdatesDialogContainer open={this.isDialogOpen(MODEL_UPDATE)}
           translate={translate}
           onClose={this.closeDialog(MODEL_UPDATE)}/>
+
+        <AlignmentSearchDialogContainer open={this.isDialogOpen(APP_SEARCH)}
+          translate={translate}
+          onClose={this.closeDialog(APP_SEARCH)}/>
       </div>
 
     );
