@@ -227,7 +227,11 @@ function getValidChatMessages(messages) {
  * @param {Array<{role: string, content: string}>} [options.messages] - Chat messages to send in place
  *   of `systemPrompt` and `query`, e.g. worked examples as earlier user/assistant turns. Used only when
  *   valid (see getValidChatMessages); the caller adds any `/no_think` directive.
- * @returns {Promise<{replyText: string, reasoningText: string, actualModel: string}>}
+ * @param {number} [options.topLogprobs] - also ask for the token probabilities, with this many top tokens
+ *   at each place (`logprobs`, `top_logprobs`); they are returned as `tokenLogprobs`
+ * @param {string} [options.prefill] - the start of the answer, sent as a final assistant message for the
+ *   model to continue (llama-server's reply repeats it, LM Studio's does not)
+ * @returns {Promise<{replyText: string, reasoningText: string, actualModel: string, tokenLogprobs?: Array<Object>}>}
  */
 function streamChatMessageFromMainProcess({
   baseUrl,
@@ -240,6 +244,8 @@ function streamChatMessageFromMainProcess({
   apiToken,
   extraParams,
   messages,
+  topLogprobs,
+  prefill,
 }) {
   return new Promise((resolve, reject) => {
     let url = null;
@@ -261,6 +267,7 @@ function streamChatMessageFromMainProcess({
       max_tokens: maxTokens,
       chat_template_kwargs: { enable_thinking: enableThinking },
       ...getExtraParams(extraParams),
+      ...(topLogprobs > 0 && { logprobs: true, top_logprobs: topLogprobs }),
       // these are always set by this function and cannot be overridden
       model,
       stream: true,
@@ -277,6 +284,10 @@ function streamChatMessageFromMainProcess({
       }
 
       body.messages.push({ role: 'user', content: query });
+    }
+
+    if (prefill && typeof prefill === 'string') {
+      body.messages.push({ role: 'assistant', content: prefill });
     }
 
     const bodyStr = JSON.stringify(body);
@@ -303,6 +314,10 @@ function streamChatMessageFromMainProcess({
       let buffer = '';
       let actualModel = '';
       let errorText = '';
+      const tokenLogprobs = [];
+      const result = () => ({
+        replyText, reasoningText, actualModel, tokenLogprobs: topLogprobs > 0 ? tokenLogprobs : undefined,
+      });
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         response.setEncoding('utf8');
@@ -340,9 +355,7 @@ function streamChatMessageFromMainProcess({
           const dataStr = trimmed.slice(6);
 
           if (dataStr === '[DONE]') {
-            resolve({
-              replyText, reasoningText, actualModel,
-            });
+            resolve(result());
             return;
           }
 
@@ -358,6 +371,13 @@ function streamChatMessageFromMainProcess({
             if (delta && delta.content) {
               replyText += delta.content;
               // console.log(`delta.content = ${delta.content}`, replyText);
+            }
+
+            const chunkLogprobs = parsedChunk && parsedChunk.choices && parsedChunk.choices[0] &&
+              parsedChunk.choices[0].logprobs && parsedChunk.choices[0].logprobs.content;
+
+            if (Array.isArray(chunkLogprobs)) {
+              tokenLogprobs.push(...chunkLogprobs);
             }
 
             if (delta && delta.reasoning_content) {
@@ -376,9 +396,7 @@ function streamChatMessageFromMainProcess({
       });
 
       response.on('end', () => {
-        resolve({
-          replyText, reasoningText, actualModel,
-        });
+        resolve(result());
       });
     });
 
@@ -408,7 +426,10 @@ function streamChatMessageFromMainProcess({
  * @param {Array<{role: string, content: string}>} [options.messages] - Chat messages sent in place of
  *   `systemPrompt` and `query` when valid. Callers can tell this version supports them from
  *   `window.AiAPIs.features.messages` (electronite/preloadAiApi.js).
- * @returns {Promise<string>} The AI model's response text
+ * @param {number} [options.topLogprobs] - also return the token probabilities (`window.AiAPIs.features.logprobs`)
+ * @param {string} [options.prefill] - the start of the answer for the model to continue
+ *   (`window.AiAPIs.features.prefill`); the reply may or may not repeat it, depending on the server
+ * @returns {Promise<Object>} The AI model's response text and, with `topLogprobs`, `tokenLogprobs`
  * @throws {Error} If the response is empty or the request fails
  */
 async function queryAiApiFromMainProcess(query, options = {}) {
@@ -422,6 +443,8 @@ async function queryAiApiFromMainProcess(query, options = {}) {
     apiToken,
     extraParams,
     messages,
+    topLogprobs,
+    prefill,
   } = options;
 
   // console.log('queryAiApiFromMainProcess - Query with options', query, options);
@@ -431,6 +454,7 @@ async function queryAiApiFromMainProcess(query, options = {}) {
     replyText,
     reasoningText,
     actualModel,
+    tokenLogprobs,
   } = await streamChatMessageFromMainProcess({
     baseUrl,
     model,
@@ -442,6 +466,8 @@ async function queryAiApiFromMainProcess(query, options = {}) {
     apiToken,
     extraParams,
     messages,
+    topLogprobs,
+    prefill,
   });
 
   const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
@@ -461,10 +487,117 @@ async function queryAiApiFromMainProcess(query, options = {}) {
     elapsed,
     reasoningText,
     replyText: replyText_,
+    ...(tokenLogprobs && tokenLogprobs.length && { tokenLogprobs }),
   };
 }
 
+/**
+ * POSTs JSON to a server from the Electron main process and reads the JSON answer.
+ *
+ * @param {string} baseUrl - server URL
+ * @param {string} apiUrlPath - path, e.g. 'completion'
+ * @param {Object} body - request body
+ * @param {string} [apiToken] - API token sent as a bearer token
+ * @returns {Promise<Object>}
+ */
+function postJsonFromMainProcess(baseUrl, apiUrlPath, body, apiToken) {
+  return new Promise((resolve, reject) => {
+    let url;
+
+    try {
+      url = new URL(apiUrlPath, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`);
+    } catch (e) {
+      reject(e);
+      return;
+    }
+
+    const bodyStr = JSON.stringify(body);
+    const transport = url.protocol === 'https:' ? https : http;
+    const req = transport.request({
+      method: 'POST',
+      hostname: url.hostname,
+      port: url.port,
+      path: `${url.pathname}${url.search}`,
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(bodyStr),
+        ...getAuthHeaders(apiToken),
+      },
+    }, response => {
+      let data = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => {
+        data += chunk;
+      });
+      response.on('end', () => {
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          reject(new Error(`AI request failed (${response.statusCode}): ${data}`));
+          return;
+        }
+
+        try {
+          resolve(JSON.parse(data));
+        } catch (error) {
+          reject(new Error(`Failed to parse AI server response: ${error.message}`));
+        }
+      });
+    });
+
+    req.on('error', error => {
+      reject(new Error(`Failed to reach AI server at ${url.href}: ${error.message}`));
+    });
+    req.write(bodyStr);
+    req.end();
+  });
+}
+
+/**
+ * Continues a chat after the given token ids, on a llama.cpp server (llama-server, such as the one bundled
+ * with tC): `/apply-template` applies the model's chat template, and `/completion` takes the prompt followed
+ * by token ids, so a token that is only part of a character can be forced. Used by the checking tools for
+ * the AI's runner-up answer (`window.AiAPIs.completeTokens`, `features.tokenCompletion`). LM Studio has
+ * neither endpoint.
+ *
+ * @param {Object} options
+ * @param {string} options.baseUrl - server URL
+ * @param {Array<{role: string, content: string}>} options.messages - the chat as first sent
+ * @param {number[]} options.tokenIds - the answer's tokens to continue after
+ * @param {string} [options.model] - model name (needed by llama-server in router mode)
+ * @param {string} [options.apiToken] - API token sent as a bearer token
+ * @param {boolean} [options.enable_thinking=false]
+ * @param {number} [options.maxTokens=48]
+ * @param {number} [options.temperature=0]
+ * @returns {Promise<{bytes: number[], content: string}>} the UTF-8 bytes of the tokens generated after
+ *   `tokenIds` (they may start or end inside a character), and the server's text for them
+ */
+async function completeTokensFromMainProcess(options = {}) {
+  const {
+    baseUrl, apiToken, model, messages, tokenIds, enable_thinking = false, maxTokens = 48, temperature = 0,
+  } = options;
+  const validMessages = getValidChatMessages(messages);
+
+  if (!baseUrl || !validMessages || !Array.isArray(tokenIds) || !tokenIds.every(Number.isInteger)) {
+    throw new Error('completeTokensFromMainProcess - needs baseUrl, valid messages and integer tokenIds');
+  }
+
+  const modelField = model ? { model } : {};
+  const { prompt } = await postJsonFromMainProcess(baseUrl, 'apply-template', {
+    ...modelField, messages: validMessages, chat_template_kwargs: { enable_thinking },
+  }, apiToken);
+  const completion = await postJsonFromMainProcess(baseUrl, 'completion', {
+    ...modelField,
+    prompt: [prompt, ...tokenIds],
+    n_predict: maxTokens,
+    temperature,
+    n_probs: 1, // for each token's bytes
+    cache_prompt: true,
+  }, apiToken);
+  const bytes = (completion.completion_probabilities || []).flatMap(token => token.bytes || []);
+  return { bytes, content: completion.content || '' };
+}
+
 module.exports = {
+  completeTokensFromMainProcess,
   getAiApiFromMainProcess,
   getAvailableAiApiModelsFromMainProcess,
   queryAiApiFromMainProcess,

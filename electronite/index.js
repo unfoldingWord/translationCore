@@ -17,6 +17,7 @@ const {
 } = require('./electronWindows');
 const MenuTemplate = require('./MenuTemplate').template;
 const {
+  completeTokensFromMainProcess,
   getAiApiFromMainProcess,
   getAvailableAiApiModelsFromMainProcess,
   queryAiApiFromMainProcess,
@@ -63,6 +64,7 @@ let modelDownloadSignal = null; // cancel token for the model download in progre
 function exposeAiApiQueryToMainWindow(window) {
   console.log(`exposeAiApiQueryToMainWindow`);
   ipcMain.removeHandler('ai-apis:query');
+  ipcMain.removeHandler('ai-apis:complete-tokens');
   ipcMain.removeHandler('ai-apis:get-available-models');
   ipcMain.removeHandler('ai-apis:get-api');
   ipcMain.removeHandler('ai-apis:local-server-start');
@@ -119,6 +121,18 @@ function exposeAiApiQueryToMainWindow(window) {
       return queryAiApiFromMainProcess(query, await llamaServer.getClientOptions(options));
     }
     return queryAiApiFromMainProcess(query, options);
+  });
+
+  // continues an answer after token ids, on a llama.cpp server (the AI's runner-up answer in the checking tools)
+  ipcMain.handle('ai-apis:complete-tokens', async (event, options = {}) => {
+    if (!window || event.sender !== window.webContents) {
+      throw new Error('ai-apis:complete-tokens is only available from the main window');
+    }
+
+    if (options.localServer) { // use the bundled llama-server, starting it if needed
+      return completeTokensFromMainProcess(await llamaServer.getClientOptions(options));
+    }
+    return completeTokensFromMainProcess(options);
   });
 
   // eslint-disable-next-line require-await
