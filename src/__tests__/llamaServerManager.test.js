@@ -483,3 +483,76 @@ describe('LlamaServerManager', () => {
     });
   });
 });
+
+describe('LlamaServerManager.listGpus', () => {
+  let fixture;
+
+  /**
+   * @param {object} behavior
+   * @param {string} [behavior.output] - written to stderr before the process exits
+   * @param {boolean} [behavior.hang] - never exit
+   * @return {jest.Mock} spawn stand-in for `llama-server --list-devices`
+   */
+  const makeListSpawn = ({ output = '', hang = false }) => jest.fn(() => {
+    const proc = new EventEmitter();
+    proc.stdout = new EventEmitter();
+    proc.stderr = new EventEmitter();
+    proc.kill = jest.fn();
+
+    if (!hang) {
+      setImmediate(() => {
+        proc.stderr.emit('data', output);
+        proc.emit('close', 0);
+      });
+    }
+    return proc;
+  });
+
+  beforeEach(() => {
+    fixture = makeFixture(['win32-x64']);
+  });
+
+  afterEach(() => {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  });
+
+  const makeManager = spawnFn => new LlamaServerManager({
+    serverRoot: fixture.serverRoot, modelsDir: fixture.modelsDir, platform: 'win32', arch: 'x64', spawnFn,
+  });
+
+  test('lists the GPUs once and adds them to the hardware', async () => {
+    const spawnFn = makeListSpawn({
+      output: 'ggml_vulkan: 0 = Intel(R) HD Graphics 530 (Intel Corporation) | uma: 1 | fp16: 1\n' +
+        'Available devices:\n  Vulkan0: Intel(R) HD Graphics 530 (10240 MiB, 10000 MiB free)\n',
+    });
+    const manager = makeManager(spawnFn);
+
+    const hardware = await manager.getHardwareWithGpus();
+    await manager.listGpus();
+
+    expect(spawnFn).toHaveBeenCalledTimes(1);
+    expect(spawnFn.mock.calls[0][1]).toEqual(['--list-devices']);
+    expect(hardware.gpus).toEqual([{
+      id: 'Vulkan0', name: 'Intel(R) HD Graphics 530', memoryMiB: 10240, integrated: true,
+    }]);
+    expect(hardware.cpuCount).toBeGreaterThan(0);
+  });
+
+  test('an empty list when it takes too long', async () => {
+    const spawnFn = makeListSpawn({ hang: true });
+    const manager = makeManager(spawnFn);
+
+    await expect(manager.listGpus(50)).resolves.toEqual([]);
+    expect(spawnFn.mock.results[0].value.kill).toHaveBeenCalled();
+  });
+
+  test('an empty list when llama-server is not bundled', async () => {
+    const spawnFn = makeListSpawn({});
+    const manager = new LlamaServerManager({
+      serverRoot: fixture.serverRoot, modelsDir: fixture.modelsDir, platform: 'win32', arch: 'ia32', spawnFn,
+    });
+
+    await expect(manager.listGpus()).resolves.toEqual([]);
+    expect(spawnFn).not.toHaveBeenCalled();
+  });
+});

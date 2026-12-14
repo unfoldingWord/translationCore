@@ -32,23 +32,29 @@ export async function isLocalServerAvailable() {
 }
 
 /**
- * @return {Promise<object|null>} this computer's hardware from the local server status (electronite/hardwareInfo.js),
- *   or null if the bridge doesn't report it
+ * @return {Promise<object|null>} this computer's hardware (electronite/hardwareInfo.js), with `gpus` when the bridge
+ *   has localServer.getHardware(); otherwise getStatus().hardware without them. null if the bridge doesn't report it.
  */
 export async function getHardwareInfo() {
   const ai = typeof window !== 'undefined' ? (window.AiAPIs || null) : null;
 
-  if (!ai || !ai.features || !ai.features.localServer || typeof ai.localServer?.getStatus !== 'function') {
+  if (!ai || !ai.features || !ai.features.localServer || !ai.localServer) {
     return null;
   }
 
   try {
-    const status = await ai.localServer.getStatus();
-    return (status && status.hardware) || null;
+    if (typeof ai.localServer.getHardware === 'function') {
+      return (await ai.localServer.getHardware()) || null;
+    }
+
+    if (typeof ai.localServer.getStatus === 'function') {
+      const status = await ai.localServer.getStatus();
+      return (status && status.hardware) || null;
+    }
   } catch (e) {
-    console.warn('getHardwareInfo() - could not get the local server status', e);
-    return null;
+    console.warn('getHardwareInfo() - could not get the hardware from the local server', e);
   }
+  return null;
 }
 
 /**

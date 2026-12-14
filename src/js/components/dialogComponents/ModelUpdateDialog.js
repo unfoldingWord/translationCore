@@ -108,6 +108,15 @@ function ModelUpdateDialog({
               name: recommendedName,
               size: formatBytes(recommendation.model.size),
             })}
+            {recommendation && recommendation.gpu && (
+              <React.Fragment>
+                <br/>
+                {translate('updates.recommended_model_gpu', {
+                  name: recommendation.gpu.name,
+                  memory: `${Math.round(recommendation.gpu.memoryMiB / 1024)} GB`,
+                })}
+              </React.Fragment>
+            )}
             {recommendation && recommendation.reasons.map(reason => (
               <React.Fragment key={reason}>
                 <br/>
