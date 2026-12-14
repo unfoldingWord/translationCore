@@ -85,6 +85,24 @@ describe('ModelUpdatesDialogContainer recommendation', () => {
     expect(dialog.prop('optionalModel')).toBeNull();
   });
 
+  test('uses getHardware() and its GPUs when the bridge has it', async () => {
+    mockAiApis(null);
+    window.AiAPIs.localServer.getHardware = jest.fn(() => Promise.resolve({
+      platform: 'win32', arch: 'x64', appleSilicon: false, totalMemory: 8 * GB, cpuCount: 4, avx2: true,
+      cpuModel: 'Intel(R) Core(TM) i5-6440HQ CPU @ 2.60GHz',
+      gpus: [{
+        id: 'Vulkan1', name: 'NVIDIA GeForce RTX 3060', memoryMiB: 8192, integrated: false,
+      }],
+    }));
+
+    const dialog = (await openDialog()).find(ModelUpdateDialog);
+
+    expect(window.AiAPIs.localServer.getStatus).not.toHaveBeenCalled();
+    expect(dialog.prop('selectedModels')).toEqual(['uw-tw-qwen3-1.7b-Q5_K_M.gguf']);
+    expect(dialog.prop('recommendation').gpu.name).toBe('NVIDIA GeForce RTX 3060');
+    expect(dialog.prop('optionalModel').name).toBe('Qwen3-4B-Instruct-2507-Q4_K_M.gguf');
+  });
+
   test('without hardware info, checks only updates to installed models', async () => {
     mockAiApis(null);
     const dialog = (await openDialog()).find(ModelUpdateDialog);
@@ -135,6 +153,17 @@ describe('ModelUpdateDialog', () => {
     expect(message).toContain('updates.optional_larger_model');
     expect(message).toContain('Qwen3-4B-Instruct-2507-Q4_K_M.gguf');
     expect(wrapper.find('Checkbox').at(0).prop('checked')).toBe(false);
+  });
+
+  test('says when a graphics card makes the larger model workable', () => {
+    const wrapper = render({
+      model: MODELS[2], size: '1.7b', reasons: [], gpu: { name: 'NVIDIA GeForce GTX 960M', memoryMiB: 4096 },
+    });
+    const message = wrapper.find('#recommended-model').text();
+
+    expect(message).toContain('updates.recommended_model_gpu');
+    expect(message).toContain('NVIDIA GeForce GTX 960M');
+    expect(message).toContain('4 GB');
   });
 
   test('no message without a recommendation', () => {

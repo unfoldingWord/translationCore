@@ -1,5 +1,6 @@
 /* eslint-env jest */
 import {
+  getIntelCoreGeneration,
   findOptionalLargestModel,
   findRecommendedModel,
   getRecommendedModelSize,
@@ -7,7 +8,9 @@ import {
   REASON_LOW_MEMORY,
   REASON_OLD_PROCESSOR,
 } from '../js/helpers/modelRecommendationHelpers';
-import { detectAvx2 } from '../../electronite/hardwareInfo';
+import {
+  detectAvx2, isIntegratedGpuName, parseListDevices,
+} from '../../electronite/hardwareInfo';
 
 const GB = 1000 * 1000 * 1000;
 const GIB = 1024 * 1024 * 1024;
@@ -63,6 +66,13 @@ describe('getRecommendedModelSize', () => {
       .toEqual({ size: '0.6b', reasons: [REASON_LOW_MEMORY, REASON_OLD_PROCESSOR] });
   });
 
+  test('Intel Core i5-6440HQ (4 threads) with 20 GB gets the small model', () => {
+    const i5 = pc({
+      avx2: true, cpuCount: 4, totalMemory: 20 * GIB, cpuModel: 'Intel(R) Core(TM) i5-6440HQ CPU @ 2.60GHz',
+    });
+    expect(getRecommendedModelSize(i5)).toEqual({ size: '0.6b', reasons: [REASON_OLD_PROCESSOR] });
+  });
+
   test('PC with AVX2 unknown and 32 GB gets the larger model', () => {
     expect(getRecommendedModelSize(pc({ avx2: null })).size).toBe('1.7b');
   });
@@ -73,10 +83,57 @@ describe('getRecommendedModelSize', () => {
   });
 });
 
+describe('getIntelCoreGeneration', () => {
+  test.each([
+    ['Intel(R) Core(TM) i5-6440HQ CPU @ 2.60GHz', 6],
+    ['Intel(R) Core(TM) i7-4770 CPU @ 3.40GHz', 4],
+    ['Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz', 8],
+    ['Intel(R) Core(TM) i5-1035G1 CPU @ 1.00GHz', 10],
+    ['11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz', 11],
+    ['12th Gen Intel(R) Core(TM) i7-12700K', 12],
+    ['13th Gen Intel(R) Core(TM) i5-1335U', 13],
+    ['Intel(R) Core(TM) i7-10700K CPU @ 3.80GHz', 10],
+    ['Intel(R) Core(TM) Ultra 7 155H', null],
+    ['Intel(R) Pentium(R) CPU N3710 @ 1.60GHz', null],
+    ['AMD Ryzen 7 5800H with Radeon Graphics', null],
+    ['', null],
+  ])('%s', (cpuModel, generation) => {
+    expect(getIntelCoreGeneration(cpuModel)).toBe(generation);
+  });
+});
+
 describe('isOldProcessor', () => {
-  test('fewer than 4 processors is old', () => {
-    expect(isOldProcessor(pc({ avx2: true, cpuCount: 2 }))).toBe(true);
-    expect(isOldProcessor(pc({ avx2: true, cpuCount: 4 }))).toBe(false);
+  test('fewer than 8 logical processors is old', () => {
+    expect(isOldProcessor(pc({ avx2: true, cpuCount: 4 }))).toBe(true);
+    expect(isOldProcessor(pc({ avx2: true, cpuCount: 8 }))).toBe(false);
+  });
+
+  test('Intel Core before 8th generation is old, even with 8 threads', () => {
+    expect(isOldProcessor(pc({
+      avx2: true, cpuCount: 8, cpuModel: 'Intel(R) Core(TM) i7-6700HQ CPU @ 2.60GHz',
+    }))).toBe(true);
+    expect(isOldProcessor(pc({
+      avx2: true, cpuCount: 8, cpuModel: 'Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz',
+    }))).toBe(false);
+  });
+
+  test('AMD before Ryzen is old, Ryzen goes by thread count', () => {
+    expect(isOldProcessor(pc({
+      avx2: true, cpuCount: 8, cpuModel: 'AMD FX(tm)-8350 Eight-Core Processor',
+    }))).toBe(true);
+    expect(isOldProcessor(pc({
+      avx2: true, cpuCount: 4, cpuModel: 'AMD A10-9600P RADEON R5, 10 COMPUTE CORES 4C+6G',
+    }))).toBe(true);
+    expect(isOldProcessor(pc({
+      avx2: true, cpuCount: 8, cpuModel: 'AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx',
+    }))).toBe(false);
+    expect(isOldProcessor(pc({
+      avx2: true, cpuCount: 4, cpuModel: 'AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx',
+    }))).toBe(true);
+  });
+
+  test('Apple Silicon is never old', () => {
+    expect(isOldProcessor(hardware({ cpuCount: 4 }))).toBe(false);
   });
 
   test('an unknown processor count is not old', () => {
@@ -165,5 +222,86 @@ describe('detectAvx2', () => {
     expect(detectAvx2('win32', 'x64', [], noFile)).toBeNull();
     expect(detectAvx2('linux', 'x64', [], noFile)).toBeNull();
     expect(detectAvx2('darwin', 'arm64', ['AVX2 = 1'], noFile)).toBeNull();
+  });
+});
+
+describe('parseListDevices', () => {
+  test('Apple Silicon: the Metal GPU is built in, BLAS is skipped', () => {
+    const output = 'Available devices:\n  MTL0: Apple M4 Pro (53084 MiB, 53083 MiB free)\n  BLAS: Accelerate (0 MiB, 0 MiB free)\n';
+
+    expect(parseListDevices(output)).toEqual([{
+      id: 'MTL0', name: 'Apple M4 Pro', memoryMiB: 53084, integrated: true,
+    }]);
+  });
+
+  test('Vulkan: uma from the ggml_vulkan lines decides built in or dedicated', () => {
+    const output = [
+      'ggml_vulkan: Found 2 Vulkan devices:',
+      'ggml_vulkan: 0 = Intel(R) HD Graphics 530 (Intel Corporation) | uma: 1 | fp16: 1 | warp size: 32',
+      'ggml_vulkan: 1 = Some Card (Vendor) | uma: 0 | fp16: 1',
+      'Available devices:',
+      '  Vulkan0: Intel(R) HD Graphics 530 (10240 MiB, 10000 MiB free)',
+      '  Vulkan1: Some Card (6144 MiB, 6000 MiB free)',
+    ].join('\r\n');
+
+    expect(parseListDevices(output).map(gpu => [gpu.id, gpu.memoryMiB, gpu.integrated]))
+      .toEqual([['Vulkan0', 10240, true], ['Vulkan1', 6144, false]]);
+  });
+
+  test('without uma lines, guesses from the name', () => {
+    const output = 'Available devices:\n  Vulkan0: NVIDIA GeForce RTX 3060 (12288 MiB, 11200 MiB free)\n';
+    expect(parseListDevices(output)[0].integrated).toBe(false);
+  });
+
+  test('nothing for empty or unexpected output', () => {
+    expect(parseListDevices('')).toEqual([]);
+    expect(parseListDevices('error: unknown argument: --list-devices')).toEqual([]);
+  });
+});
+
+describe('isIntegratedGpuName', () => {
+  test.each([
+    ['NVIDIA GeForce GTX 1050 Ti', false],
+    ['AMD Radeon RX 6600', false],
+    ['AMD Radeon Pro 5500M', false],
+    ['Intel(R) Arc(TM) A770 Graphics', false],
+    ['Intel(R) HD Graphics 530', true],
+    ['Intel(R) Arc(TM) Graphics', true],
+    ['AMD Radeon(TM) Graphics', true],
+    ['AMD Radeon Vega 8 Graphics', true],
+    ['llvmpipe (LLVM 15.0.7, 256 bits)', true],
+    ['Unknown GPU', null],
+  ])('%s', (name, integrated) => {
+    expect(isIntegratedGpuName(name)).toBe(integrated);
+  });
+});
+
+describe('dedicated GPU', () => {
+  const i5 = gpus => pc({
+    avx2: true, cpuCount: 4, totalMemory: 8 * GB, cpuModel: 'Intel(R) Core(TM) i5-6440HQ CPU @ 2.60GHz', gpus,
+  });
+  const card = (memoryMiB, integrated = false) => ({
+    id: 'Vulkan1', name: 'NVIDIA GeForce GTX 960M', memoryMiB, integrated,
+  });
+  const hd530 = {
+    id: 'Vulkan0', name: 'Intel(R) HD Graphics 530', memoryMiB: 10240, integrated: true,
+  };
+
+  test('4 GB or more gives the larger model despite an old processor and low memory', () => {
+    const result = getRecommendedModelSize(i5([hd530, card(4096)]));
+    expect(result.size).toBe('1.7b');
+    expect(result.reasons).toEqual([]);
+    expect(result.gpu.name).toBe('NVIDIA GeForce GTX 960M');
+  });
+
+  test('a built-in GPU or a small card does not count', () => {
+    expect(getRecommendedModelSize(i5([hd530])).size).toBe('0.6b');
+    expect(getRecommendedModelSize(i5([card(3072)])).size).toBe('0.6b');
+    expect(getRecommendedModelSize(i5([card(8192, null)])).size).toBe('0.6b');
+  });
+
+  test('8 GB or more also mentions the 4B model', () => {
+    expect(findOptionalLargestModel(MODELS, i5([card(8192)])).name).toBe('Qwen3-4B-Instruct-2507-Q4_K_M.gguf');
+    expect(findOptionalLargestModel(MODELS, i5([card(6144)]))).toBeNull();
   });
 });

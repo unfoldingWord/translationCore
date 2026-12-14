@@ -70,6 +70,7 @@ function exposeAiApiQueryToMainWindow(window) {
   ipcMain.removeHandler('ai-apis:local-server-start');
   ipcMain.removeHandler('ai-apis:local-server-stop');
   ipcMain.removeHandler('ai-apis:local-server-status');
+  ipcMain.removeHandler('ai-apis:local-server-hardware');
   ipcMain.removeHandler('ai-apis:local-server-models');
   ipcMain.removeHandler('ai-apis:models-check-updates');
   ipcMain.removeHandler('ai-apis:models-download');
@@ -110,6 +111,15 @@ function exposeAiApiQueryToMainWindow(window) {
     }
 
     return llamaServer.getStatus();
+  });
+
+  // eslint-disable-next-line require-await
+  ipcMain.handle('ai-apis:local-server-hardware', async (event) => {
+    if (!window || event.sender !== window.webContents) {
+      throw new Error('ai-apis:local-server-hardware is only available from the main window');
+    }
+
+    return llamaServer.getHardwareWithGpus();
   });
 
   ipcMain.handle('ai-apis:query', async (event, query, options = {}) => {

@@ -97,6 +97,7 @@
     "recommended_model": "We recommend ${name} (${size}) for this computer.",
     "recommended_model_low_memory": "This computer has less than 16 GB of memory.",
     "recommended_model_old_processor": "This computer has an older processor.",
+    "recommended_model_gpu": "This computer has a graphics card that can run it: ${name} (${memory}).",
     "model_recommended_label": "${name} (recommended)",
     "optional_larger_model": "You could also try the larger ${name} (${size}), it may give improved AI suggestions but it may run slower.",
     "checking_for_model_updates": "Checking for model updates...",

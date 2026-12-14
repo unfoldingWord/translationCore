@@ -26,6 +26,10 @@ AI can run but there's no model, offer to download the uW model that suits the c
    - Old processor on PCs: see open question 1. Proposed: no AVX2 (Intel before Haswell (2013), AMD
      before Excavator (2015)). That also matches the bundled builds: AVX2 machines get the faster
      `ggml-cpu-haswell` variant, the others fall back to the baseline `ggml-cpu-x64`.
+   - **Changed 2026-12-14 after testing:** an Intel Core i5-6440HQ (6th generation, 4 threads, AVX2) with
+     20 GB took about 4 seconds per suggestion with the 1.7B model, so "no AVX2" alone is too low a bar. A PC
+     processor is now old if it has no AVX2, is an Intel Core before 8th generation (read from the model
+     name), is an AMD from before Ryzen, or has fewer than 8 logical processors. Apple Silicon is never old.
    - 16 GB: `os.totalmem()` reports a bit less than 16 GiB on many 16 GB PCs (memory reserved for
      firmware or a built-in GPU). So the test is `totalmem < 15 GiB`, not `< 16 GiB`.
 4. **No prompt if the user has turned off AI suggestions.** AI suggestions are on by default, so a
@@ -37,6 +41,11 @@ AI can run but there's no model, offer to download the uW model that suits the c
    `getStatus().hardware`), `src/js/helpers/modelRecommendationHelpers.js`, and the dialog. Step 3's popup
    and its "Don't ask again" are not being built. With a newer processor and more than 16 GiB of memory, the
    dialog also says the user could try the 4B model (`EXTRA_MODELS`), which may run slower. It isn't checked.
+   **GPUs (2026-12-14):** `llama-server --list-devices` lists the GPUs llama.cpp can use, with their memory.
+   A dedicated card with 4 GB or more gets the 1.7B model whatever the processor or memory, and 8 GB or more
+   also gets the 4B tip. These are about twice what each model needs, to be safe (doubled 2026-12-14); the
+   user can always try a larger model. Built-in graphics don't count. Not yet checked on a Windows or Linux PC with a card:
+   whether `--list-devices` prints the Vulkan `uma:` lines, or the name has to decide.
 
 ## 1. What we have
 
