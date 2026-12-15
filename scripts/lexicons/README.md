@@ -4,7 +4,7 @@ Machine-translate the English Greek (`ugl`) and Hebrew (`uhl`) lexicons into a g
 check the result, and package it for translationCore and DCS. Background, decisions and per-language
 results are in [plan/ai-translate-lexicon.md](../../plan/ai-translate-lexicon.md).
 
-Languages set up so far: `es-419`, `ar`, `fa`, `id`, `kn`, `ru`. A new language needs an entry in `LANGS`
+Languages set up so far: `es-419`, `ar`, `fa`, `hi`, `id`, `kn`, `ru`. A new language needs an entry in `LANGS`
 in `translate_lexicon.py` and `LABELS` (and, for a non-Latin script, `SCRIPT`) in `verify.py`.
 
 ## Work folder
@@ -28,6 +28,9 @@ The data lives in a gitignored work folder, `temp/es-419_lexicons/` by default (
    ```
    scripts/lexicons/run_lexicon.sh <lang> >> temp/es-419_lexicons/run_<lang>.log 2>&1
    ```
+
+   Another model: `LEX_MODEL=qwen4-35b-a3b-mlx LEX_ARGS=--prefill scripts/lexicons/run_lexicon.sh hi`. `--prefill`
+   stops qwen4 from thinking on the first attempt (it ignores `reasoning_effort: "none"`); retries think.
 
    Greek then Hebrew, 5 entries per request, 8 at a time; about 2 h for Greek and 5-7 h for
    Hebrew. It is resumable: rerun it after an interruption. Each entry is checked against the

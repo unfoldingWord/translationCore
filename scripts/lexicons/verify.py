@@ -7,7 +7,7 @@ Reports, per lexicon:
 - entries that look untranslated (identical to English, or mostly English words)
 - labels Meaning/Usage/Source not converted to the target language
 - ar/fa/ru: words mixing Latin and the target script, Latin words not in the English, (fa) Arabic ي/ك
-Writes the flagged ids to <work>/verify_report[-<lang>].json. Usage: verify.py [--lang es-419|ar|fa|id|ru] [--partial]
+Writes the flagged ids to <work>/verify_report[-<lang>].json. Usage: verify.py [--lang es-419|ar|fa|hi|id|kn|ru] [--partial]
 """
 import json, os, re, sys
 from translate_lexicon import load_entry, validate
@@ -27,9 +27,10 @@ LABELS = {
     'fa': ('<i>معنی:</i>', '<i>کاربرد:</i>', '<i>منشأ:</i>'),
     'id': ('<i>Arti:</i>', '<i>Penggunaan:</i>', '<i>Asal:</i>'),
     'kn': ('<i>ಅರ್ಥ:</i>', '<i>ಬಳಕೆ:</i>', '<i>ಮೂಲ:</i>'),
+    'hi': ('<i>अर्थ:</i>', '<i>प्रयोग:</i>', '<i>स्रोत:</i>'),
 }
 EN_LABELS = ('<i>Meaning:</i>', '<i>Usage:</i>', '<i>Source:</i>')
-SCRIPT = {'ar': r'[\u0600-\u06FF]', 'fa': r'[\u0600-\u06FF]', 'ru': r'[\u0400-\u04FF]', 'kn': r'[\u0C80-\u0CFF]'}
+SCRIPT = {'ar': r'[\u0600-\u06FF]', 'fa': r'[\u0600-\u06FF]', 'ru': r'[\u0400-\u04FF]', 'kn': r'[\u0C80-\u0CFF]', 'hi': r'[\u0900-\u097F]'}
 
 
 def mixed_words(text, lang):
@@ -76,7 +77,7 @@ def check(lex, lang, partial):
               'extra': sorted(out_ids - src_ids), 'structure': {}, 'same_as_english': [], 'mostly_english': [],
               'labels': [], 'mixed_script': {}, 'new_latin': {}, 'latin': {}, 'arabic_letters': []}
     for i in sorted(out_ids & src_ids, key=int):
-        src = load_entry(os.path.join(src_dir, i + '.json'))  # brief_modern replaces brief, as when translating
+        src = load_entry(os.path.join(src_dir, i + '.json'))  # brief_modern/long_modern replace brief/long, as when translating
         out = json.load(open(os.path.join(out_dir, i + '.json')))
         probs = validate(src, out)
         if set(out) != set(src):

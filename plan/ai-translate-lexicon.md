@@ -88,6 +88,9 @@ as JSON `{id: {brief, long}}`, and the reply must be the same JSON. Rules:
   trial translated these in their modern sense.
 - **brief_modern:** when an English entry has `brief_modern`, it is translated as `brief`
   (`load_entry`), so the archaic English isn't carried over. `brief_modern` isn't in the output.
+- **long_modern** (added 2026-12-15): likewise `long_modern` is translated as `long` when present (141
+  Greek entries, see [improve-greek-lexicon.md](improve-greek-lexicon.md)). Languages translated before
+  this (es-419, ar, ru, fa, id, kn) used `long`; only runs from a `src/ugl` that has `long_modern` use it.
 - Added 2026-12-03 after checking the es-419 Greek (Step 4):
   - Greek grammar labels are abbreviations with a fixed form per language (es `pas.:`, `med.:`,
     `tr.:`, `pl.:`; ru `страд.:`, `сред.:`, `перех.:`, `мн.:`; ar `مجهول:`, `وسطى:`, `متعدٍّ:`, `جمع:`).
@@ -123,6 +126,7 @@ hand, including KJV `Usage:` items and grammar labels.
 | ar | 5,408/5,408, verified | 8,674/8,674, verified | done 2026-12-04 02:07 on DentHolistic; see Arabic check below |
 | kn | 5,408/5,408, checked, not fixed | 7,775/8,674, stopped | dropped for now 2026-12-06 (author): about 1 gloss in 5 wrong (see Kannada Greek check); output kept in `out-kn/`, resumable |
 | fa | 5,408/5,408, verified | 8,674/8,674, verified | done 2026-12-04 17:21 on DentHolistic; packaged v0.1 2026-12-05 |
+| hi | running | queued | full run started 2026-12-15 06:09 on this Mac (`qwen4-35b-a3b-mlx`, `--prefill`, Greek from `long_modern`); see Hindi trial below |
 | id | 5,408/5,408, verified | 8,674/8,674, verified | done 2026-12-05 09:45 on DentHolistic (stalled 20:12-04:15); packaged v0.1 |
 
 Speeds: about 3.6 s per Greek entry and 5 s per Hebrew entry with 8 workers, so each language takes
@@ -283,6 +287,23 @@ letters (3637 "ಎighth", 5226 "ಸurrender"), 4722 "concealing" left in English
   transliterated, 252 "salty" -> ಮಿಂಚಿನ, 2531 "just as" -> "however", 3525 "sober" -> "appropriate".
   At that rate hand fixing isn't practical; this needs a better model for Kannada or a full native review.
 
+**Hindi (hi) trial, 2026-12-15 (this Mac, LM Studio `qwen4-35b-a3b-mlx`):** added to `translate_lexicon.py`
+(labels अर्थ: / प्रयोग: / स्रोत:, names in IRV spelling as in tC's Hindi GLT: यरूशलेम, मूसा, याफा, यशायाह, यहूदिया,
+इम्मानुएल; grammar labels कर्मवाच्य: / मध्यवाच्य: / सकर्मक: / अकर्मक: / बहुवचन:; verbs as "-ता हूँ" without मैं). These
+choices need a Hindi speaker. Same 15 Greek + 15 Hebrew entries in each run (`trial-hi*` in the work folder):
+- qwen4 ignores `reasoning_effort: "none"`, `chat_template_kwargs`, `/no_think` and similar switches: it still thinks
+  (85-90% of output tokens, about 3,000-6,000 per batch of 5). Thinking: 484 s Hebrew, 129 s Greek (4 workers).
+- Prefilling the reply with an empty `<think></think>` block stops the thinking (new `--prefill` option): 43 s
+  Hebrew, 18 s Greek (8 workers), about 10x faster. But in 1 of 3 Hebrew batches the model ended every `long` field
+  mid-sentence, in all 3 attempts (and the third, cut-short attempt was kept). Also more rule slips: infinitive
+  glosses (472, 3909), मैं added (23, 1740, 4683).
+- So `--prefill` now applies to the first attempt only; retries think. The cut-short batch then came back complete.
+- qwen3.8-27b (thinking off) for comparison: 63-78 s per Greek batch, two Hebrew batches failed with HTTP 500 (likely
+  both models loaded at once; not checked). More wrong meanings in Greek: 3909 "I chance to meet" -> सामने आता हूँ
+  twice, 1740 "I glorify" -> मंगल करता हूँ ("I bless"), 4683 garbled ("बंदने की वस्त्रों"), 620 "am reserved" -> सुरक्षित.
+- Errors in every run: 4683 "swaddling clothes" as रजाई ("quilt") in qwen4; 6923 KJV "prevent" (= go before) as
+  रोकना ("hinder") in all runs. Decision for the full run: qwen4 with `--prefill` (author to confirm).
+
 **Russian check (2026-12-04):** `verify.py --lang ru` plus a scan for English words (3+ Latin
 letters) and for Greek "I ..." glosses rendered as infinitives (-ть/-ти/-чь).
 - First pass: nothing missing, labels right, grammar abbreviations consistent (`перен.:`, `букв.:`,
@@ -426,3 +447,10 @@ matches the tcResources zips. Initial commits `9b37838` (ugl), `d16df17` (uhl); 
   loading brings it back); running for kn. Kannada Greek checked: about 1 gloss in 5 wrong in a sample.
 - 2026-12-06: Kannada dropped for now (author) because of the meaning errors; run and watchdog stopped,
   output kept in `out-kn/` (Greek complete, Hebrew partial). Revisit with a better model.
+- 2026-12-15 06:09: Hindi full run started on this Mac (`LEX_MODEL=qwen4-35b-a3b-mlx LEX_ARGS=--prefill
+  run_lexicon.sh hi`, with the watchdog), after the 141 reviewed `long_modern` entries were copied into
+  `src/ugl` (old files in `backup/src-ugl-v0.3/`). Greek ETA about 2 h, then Hebrew.
+- Queued after it (`run_longmodern.sh` in the work folder): the 141 `long_modern` entries retranslated for
+  es-419, ru, ar and fa into `longmodern/<lang>/`, with the same model, to be checked and then merged and
+  repackaged. id isn't on this Mac (DentHolistic); kn was dropped. The retranslation replaces 4 hand fixes
+  (es-419 472, 2853; ru 2553, 2997): check those by hand before merging.

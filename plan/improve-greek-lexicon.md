@@ -293,3 +293,20 @@ before and after (paired comparison); adopt only if it doesn't lower accuracy.
     95 passed, 27 snapshots passed.
   - Not yet checked in the app: on next start, the log should show `v0.3` copied to
     `~/translationCore/resources/en/lexicons/ugl/`.
+- **`long_modern` (2026-12-15, author's request):** the same idea for `long`. A scan with the
+  dated-word list (plus asunder, naught, tidings, thence, unto, travail, ass, brethren…) found 143
+  `long` hits, some false (Nazareth, teeth, Seth, modern "suffer", "let", "prevent", "quick", "meat").
+  Suggestions for 141 entries (5268 added during review) are in `temp/lexicon-compare/long_suggestions.py`, with a review CSV,
+  `temp/lexicon-compare/review-long.csv` (`decision` column for the author). Rules as for
+  `brief_modern`: only archaic words and KJV senses, labels and sense letters kept, the
+  `brief_modern` word reused (62 of the 63 `brief_modern` entries are among them), an archaic synonym
+  dropped where a modern one is already listed. Kept: standard Bible words (dwell, defile, sojourn,
+  betroth, entreat), "usury" (as 5110 `brief`). Applied on a local branch `add-long-modern` of
+  `test_org/en_ugl` (from master `badcac0`), with README and version `0.4`; not committed or pushed.
+  Checked: `brief`, `brief_modern` and `long` unchanged in all 5,408; key order `brief`,
+  `brief_modern`, `long`, `long_modern`. Found on the way: some `brief`s with dated words have no
+  `brief_modern` (3678 "a young ass", 1284 "I tear asunder", 4944 "I am in travail together", 4977
+  "I rend, divide asunder"). **Reviewed 2026-12-15 (author):** all 141 accepted, one edited (2547 -> "from there; and then
+  afterwards."); applied to `add-long-modern`. Next: commit/push/PR on DCS, then package
+  `tcResources/en/lexicons/ugl/v0.4_Door43-Catalog/contents.zip` and refresh the work folder's
+  `src/ugl` before the Hindi run.
