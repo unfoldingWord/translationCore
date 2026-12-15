@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Translate tC English lexicon entries (ugl/uhl) into a gateway language (es-419, ar, fa, id, ru) via LM Studio.
+"""Translate tC English lexicon entries (ugl/uhl) into a gateway language (es-419, ar, fa, hi, id, ru) via LM Studio.
 
 See README.md in this folder. Usually run through run_lexicon.sh <lang>.
 
 Resumable: each translated entry is written to <out>/<lex>/content/<id>.json; existing files are skipped.
 Usage: translate_lexicon.py --src SRC_CONTENT_DIR --out OUT_CONTENT_DIR [--ids 1,2,3] [--limit N]
-                            [--batch 15] [--think] [--workers 1] [--model qwen/qwen3.8-27b]
+                            [--batch 15] [--think] [--prefill] [--workers 1] [--model qwen/qwen3.8-27b]
 """
 import argparse, json, os, re, sys, time, threading, unicodedata, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -78,6 +78,28 @@ LANGS = {
                      'Use the Persian letters ی and ک (never the Arabic ي and ك) and the zero-width non-joiner in forms like "می‌". '
                      'Translate Bible book names in references (e.g. "1 Chronicles 6:62" -> "اول تواریخ 6:62", "2 Samuel" -> "دوم سموئیل", '
                      '"Joshua" -> "یوشع")'),
+    # names and book names follow the Indian Revised Version (IRV), which tC's Hindi GLT (hglt) uses
+    'hi': dict(name='Hindi (hi)', short='Hindi', meaning='अर्थ:', usage='प्रयोग:', source='स्रोत:',
+               bible='Hindi Bible (Indian Revised Version, IRV)',
+               names='Jerusalem -> यरूशलेम, Moses -> मूसा, Joppa -> याफा, Isaiah -> यशायाह, Judea -> यहूदिया, '
+                     'Emmanuel -> इम्मानुएल, Arabia -> अरब',
+               kjv='"discomfit" = हराना, "base" = नीच/तुच्छ, "report" = सुनाम, "wise" in "in any wise" = रीति, '
+                   '"let" = रोकना, "quick" = जीवित, "meat" = भोजन, "conversation" = चाल-चलन',
+               grammar='"lit." -> "शाब्दिक", "met." -> "लाक्षणिक", "pass:" -> "कर्मवाच्य:", "mid:" -> "मध्यवाच्य:", '
+                       '"trans:" -> "सकर्मक:", "intrans:" -> "अकर्मक:", "plur:" -> "बहुवचन:", "subst." -> "संज्ञा", '
+                       '"acc." -> "कर्म", "gen." -> "संबंध", "dat." -> "संप्रदान", "adv." -> "क्रियाविशेषण", '
+                       '"aor." -> "अनिश्चित भूत", "neut." -> "नपुंसक", "fut." -> "भविष्यत्". '
+                       '"pass:" always means the passive voice, never the verb "to pass"',
+               first_person='"I loose" -> "खोलता हूँ", "I am led astray" -> "भटकाया जाता हूँ", "I put to death" -> "मार डालता हूँ"',
+               terms='"a primitive root" -> "मूल धातु", "from" -> "से", "compare" -> "तुलना करें", "by implication" -> "निहितार्थ से", '
+                     '"figuratively" -> "लाक्षणिक रूप से", "literally" -> "शाब्दिक रूप से", "properly" -> "मूलतः". '
+                     'Translate Bible book names in references (e.g. "1 Chronicles 6:62" -> "1 इतिहास 6:62", "2 Samuel" -> "2 शमूएल", '
+                     '"Joshua" -> "यहोशू")',
+               extra='- Hindi verbs: for an English gloss starting with "I" write only the verb in the first person singular, '
+                     'masculine present (-ता हूँ); do not add "मैं" and never use the infinitive (-ना). '
+                     'Example: "I hate, love less" -> "घृणा करता हूँ, कम प्रेम करता हूँ".\n'
+                     '- Write Hindi in Devanagari with Western digits (1, 2, 3) in references; do not transliterate English words '
+                     'into Devanagari when Hindi has a word (e.g. "hook" -> "अंकुड़ा", not "हुक").'),
     'id': dict(name='Indonesian (id)', short='Indonesian', meaning='Arti:', usage='Penggunaan:', source='Asal:',
                bible='Indonesian Bible (Terjemahan Baru, LAI)',
                names='Jerusalem -> Yerusalem, Moses -> Musa, Joppa -> Yope, Isaiah -> Yesaya, Judea -> Yudea, Emmanuel -> Imanuel',
@@ -168,7 +190,7 @@ def validate(src, out):
     return probs
 
 
-def translate_batch(model, batch, think, max_tokens, lang='es-419'):
+def translate_batch(model, batch, think, max_tokens, lang='es-419', prefill=False):
     user = json.dumps(batch, ensure_ascii=False)
     payload = {
         'model': model,
@@ -179,6 +201,9 @@ def translate_batch(model, batch, think, max_tokens, lang='es-419'):
     }
     if not think:
         payload['reasoning_effort'] = 'none'  # LM Studio: disables Qwen thinking (/no_think is ignored)
+        if prefill:
+            # qwen4 still thinks with reasoning_effort none; starting its reply with an empty think block skips it
+            payload['messages'].append({'role': 'assistant', 'content': '<think>\n\n</think>\n\n'})
     t = time.time()
     resp = post(payload)
     msg = resp['choices'][0]['message']
@@ -190,10 +215,12 @@ lock = threading.Lock()
 
 
 def load_entry(path):
-    """read an English entry; brief_modern (plain modern English) replaces the KJV-style brief when present"""
+    """read an English entry; brief_modern and long_modern (plain modern English, Greek only) replace the
+    KJV-style brief and long when present, so the translation is made from the modern text"""
     entry = json.load(open(path))
-    if 'brief_modern' in entry:
-        entry['brief'] = entry.pop('brief_modern')
+    for field in ('brief', 'long'):
+        if f'{field}_modern' in entry:
+            entry[field] = entry.pop(f'{field}_modern')
     return entry
 
 
@@ -223,7 +250,9 @@ def process(args, ids, src_dir, out_dir, log):
     attempt = 0
     while attempt < 3:
         try:
-            out, secs, usage, reasoning = translate_batch(args.model, batch, args.think, args.max_tokens, args.lang)
+            out, secs, usage, reasoning = translate_batch(args.model, batch, args.think, args.max_tokens, args.lang,
+                                                             # retries think: without it qwen4 sometimes cuts "long" short
+                                                             args.prefill and attempt == 0)
         except Exception as e:  # noqa
             with lock:
                 log.write(json.dumps({'ids': ids, 'attempt': attempt, 'error': repr(e)}) + '\n'); log.flush()
@@ -263,6 +292,9 @@ def main():
     ap.add_argument('--batch', type=int, default=15)
     ap.add_argument('--workers', type=int, default=1)
     ap.add_argument('--think', action='store_true')
+    ap.add_argument('--prefill', action='store_true',
+                    help='first attempt only: start the reply with an empty <think></think> block (models that ignore reasoning_effort none, '
+                         'e.g. qwen4); retries let the model think')
     ap.add_argument('--max-tokens', type=int, default=8000)
     ap.add_argument('--model', default='qwen/qwen3.8-27b')
     ap.add_argument('--lang', default='es-419', choices=['es-419'] + sorted(LANGS))
