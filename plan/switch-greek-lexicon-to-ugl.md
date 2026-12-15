@@ -118,6 +118,10 @@ to use the unfoldingWord® Greek Lexicon instead: https://git.door43.org/unfoldi
 0. **Ship Dodson v0.4** (from `plan/improve-greek-lexicon.md`): commit and push `add-long-modern` to
    `test_org/en_ugl`, PR and merge; check the staged v0.4 zip matches merged master (`diff -r` after
    extracting with adm-zip); commit the zip in translationCore.
+   - **Done 2026-12-15.** en_ugl PR #7 merged on DCS, master `f6bd13c` (version 0.4). The zip was
+     committed in translationCore `cdc81dc8a`. Check: extracted with adm-zip, `content/` is
+     byte-identical to `ugl/v0/content` at `f6bd13c` (`diff -rq`): 5,408 entries, 141 `long_modern`.
+     Local clone `temp/en_ugl` fast-forwarded to `f6bd13c`.
 
 1. Script `scripts/lexicons/convert_ugl.py`: parse the Markdown → per Strong's number build
    - `brief`: sense glosses joined (`; `), cleaned of Markdown links.
@@ -137,6 +141,39 @@ to use the unfoldingWord® Greek Lexicon instead: https://git.door43.org/unfoldi
 6. **Later: retranslate the GL lexicons** (es-419, ar, fa, ru, hi, id, kn) from the new English with
    `scripts/lexicons/` (see `plan/ai-translate-lexicon.md`), including variant files. Until then they
    stay Dodson-based and variants fall back to their base entries.
+
+## Step 1 prototype and format choices (paused 2026-12-15)
+
+Prototype: `temp/lexicon-compare/proto_convert_ugl.py` (gitignored, local only).
+Run: `python3 temp/lexicon-compare/proto_convert_ugl.py <unfoldingWord/en_ugl clone> temp/en_ugl/ugl/v0/content G48620 G30040 G00955 G00315 [--expl]`
+(the clone was a shallow clone of `6c17b17` in the session scratchpad; re-clone if gone).
+
+Sample output (no explanations, deduped glosses):
+
+| Id → file | `brief` | `long` (HTML, shown as text) | Today (Dodson) |
+|---|---|---|---|
+| G48620 σύν → `4862.json` | with, together with, along with, besides | **1.** with *(with)* **2.** in company with, physically together with *(With, together with)* **3.** associating with someone in some activity or experience *(along with)* **4.** assisting someone in an effort *(with)* **5.** in addition to, besides *(besides)* | with / with. |
+| G30040 λέγω → `3004.json` | to say, to speak, to talk, to answer, to reply, to call, to name, to mean | **1.** to say or speak something with the mouth or in writing *(to say, …)* **2.** used to identify a person or thing by a specific name or charachter trait *(to call, to name)* **3.** … **4.** … | I say, speak / (a) I say, speak; … |
+| G00955 Ἀδμείν → `95-5.json` | Admin | Admin, one of the men in the geneaology of Jesus *(Admin)* | unjustly (wrong word) |
+| G00315 ἀγγέλλω → `31-5.json` | to announce, report | to announce, report (glosses; no definition upstream) | a message (wrong word) |
+
+Senses are joined with `<br/>`; each is `<b>n.</b> definition <i>(glosses)</i>`, or just the
+glosses when there's no definition.
+
+Format choices, proposed defaults (author to confirm):
+1. `brief` = all senses' glosses, split on `,`/`;`, duplicates removed (case ignored).
+2. `long` = definitions + glosses per sense; **no explanations** (λέγω sense 1's alone is ~600
+   characters) and no citations. Alternative: explanations cut to ~200 characters.
+3. **Variants never fall back to Dodson** (Dodson's `<n>.json` is the base word: the first prototype
+   gave ἀγγέλλω "a message"). Variants use their own glosses; Dodson only fills base entries.
+4. Verb style changes from "I say" (Dodson) to "to say" (UGL), also in the AI gloss. Check with the
+   suggestions evaluation suite before/after.
+5. Upstream typos ("charachter", "geneaology", "wishes to explaining") left as they are for now
+   (all entries are still under review upstream).
+6. Senses renumbered 1, 2, 3… (source has 1.0 general sense, 1.1–1.4 sub-senses). Alternative: keep
+   the source numbers.
+
+Next: confirm these, then write `scripts/lexicons/convert_ugl.py` (step 1) from the prototype.
 
 ## Verification
 - Extract the zip with adm-zip; compare with the DCS content (`diff -r`).
