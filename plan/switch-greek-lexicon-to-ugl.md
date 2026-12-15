@@ -49,14 +49,14 @@ to use the unfoldingWord® Greek Lexicon instead: https://git.door43.org/unfoldi
 `/private/tmp/claude-509/s/994996573909/scratchpad/en_ugl` (shallow clone),
 `.../scratchpad/ugnt_strongs.txt`, `.../scratchpad/ugl_dirs.txt`.
 
-## Open decisions (ask before writing the final plan)
+## Decisions (all answered 2026-12-15)
 
 1. **Gaps:** merge UGL with Dodson fallback per field (recommended) / UGL only / UGL for `long`
    but keep Dodson `brief` for AI gloss.
   - answer: accept suggestion
 
-2. **Variants:** base ids only, `...0` entry per number, no code changes (recommended) / add variant
-   entries + lookup changes in tc-ui-toolkit, checking-tool-wrapper, wordAlignment, LexiconHelpers.
+2. **Variants:** decided 2026-12-15 (author): separate variant files with fallback to the base file
+   (details below).
 
    Why it matters: `lexiconEntryIdFromStrongs` drops the last digit, so a variant id opens the entry
    of a different word. That's already wrong today with Dodson; the wrong gloss shows in the popup
@@ -70,28 +70,73 @@ to use the unfoldingWord® Greek Lexicon instead: https://git.door43.org/unfoldi
    | G00955 | Ἀδμείν (a name) | Admin | **unjustly** ✗ |
 
    126 UGNT ids are variants (mostly rare words and names); UGL has 125 of them.
-   - Base ids only: keeps today's behavior, wrong glosses included; fix variants in a follow-up.
-   - Support variants: package e.g. `31.5.json` (or full ids like `G00315.json`) and look up the
-     exact id first, then the base number. Needs a tc-ui-toolkit and a checking-tool-wrapper release;
-     the GL lexicons (es-419, ar, …) have no variant entries, so they need the fallback too.
 
-3. **Prior Dodson work:** finish and ship v0.4 `long_modern` first (then use it as fallback) / drop
-   it and fall back to v0.3 / also retranslate GL lexicons (es-419, ar, fa, ru, hi, id, kn).
+   **Decision:** a non-0 last digit gets its own file, `<n>-<digit>.json`; a trailing 0 stays
+   `<n>.json`. E.g. G00950 → `95.json`, G00955 → `95-5.json`. Readers try `95-5.json` first and fall
+   back to `95.json`.
+   - Why: the zip layout is unchanged, so older app versions still open `95.json` (today's
+     behavior), and the GL lexicons (es-419, ar, …), which have no variant files, fall back with no
+     rebuild. `-` is safe in file names on all platforms.
+   - Rejected: full-id names (`G00955.json`) break older apps and every GL lexicon; variants nested
+     in the base file (`"variants": {"5": {...}}`) would change the `{brief, long}` format the
+     translation pipeline expects (`package_lexicon.py` asserts it) for little gain.
+
+   Details:
+   1. **One shared lookup.** Add a helper to tc-ui-toolkit, e.g.
+      `getLexiconEntryPath(contentFolder, strong)` → the variant file if it exists, else the base.
+      `lexiconEntryIdFromStrongs` (`lib/ScripturePane/helpers/lexiconHelpers.js:131`) returns
+      `"95-5"` for a non-0 last digit, the number otherwise. A fallback entry is stored under the
+      requested id (`95-5`) so the popup finds it. Callers to switch to the helper:
+      - checking-tool-wrapper `lib/helpers/lexiconHelpers.js:43`, and the AI gloss in
+        `lib/utils/originalLanguageUtils.js` (builds its own `parsed.number`; keep the suffix)
+      - wordAlignment `src/utils/lexiconHelpers.js:37`
+      - translationCore `src/js/helpers/LexiconHelpers.js:17`, `src/js/actions/ResourcesActions.js:525`
+      - Check first that checking-tool-wrapper, wordAlignment and translationCore all depend on
+        tc-ui-toolkit (not verified); otherwise copy the small helper.
+   2. **Always a base file.** 15 Strong's numbers have only variants in UGL (no `…0` entry). Still
+      write `<n>.json` for them, from Dodson (or the lowest variant), so the fallback never misses.
+   3. **Check against UGNT when packaging.** Every Greek Strong's id in the bundled UGNT must resolve
+      to an entry (exactly or by fallback); list any that don't. This catches the 36 UGNT ids UGL
+      lacks (e.g. G01970, G07570, G14000).
+   - Scripts to fix: `package_lexicon.py:21` and `verify.py:76,79` sort ids with `key=int` (crash on
+     `95-5`); `translate_lexicon.py:306` sorts `95-5` as 955. Use a sort key of (number, suffix).
+   - Releases: tc-ui-toolkit and checking-tool-wrapper; they can ship after the lexicon, since the
+     fallback keeps everything working.
+
+3. **Prior Dodson work:** decided 2026-12-15 (author): finish and ship Dodson v0.4 (`long_modern`)
+   first; it is the fallback for the merge. Retranslating the GL lexicons is a later step (step 6).
+   - State 2026-12-15: `tcResources/en/lexicons/ugl/v0.4_Door43-Catalog/contents.zip` is staged (v0.3
+     staged for deletion), not committed: 5,408 Dodson entries, 141 with `long_modern`, 63 with
+     `brief_modern`. `test_org/en_ugl` master is still `badcac0` (v0.3); the `add-long-modern` branch
+     isn't pushed yet.
 4. **DCS source of truth:** generate JSON into `test_org/en_ugl` as a new version (recommended) /
    build straight from a pinned `unfoldingWord/en_ugl` commit.
   - answer: for now put updated en_ugl up to test_org/en_ugl
 
-## Sketch of the likely approach (pending decisions)
+## Steps
+
+0. **Ship Dodson v0.4** (from `plan/improve-greek-lexicon.md`): commit and push `add-long-modern` to
+   `test_org/en_ugl`, PR and merge; check the staged v0.4 zip matches merged master (`diff -r` after
+   extracting with adm-zip); commit the zip in translationCore.
 
 1. Script `scripts/lexicons/convert_ugl.py`: parse the Markdown → per Strong's number build
    - `brief`: sense glosses joined (`; `), cleaned of Markdown links.
    - `long`: HTML per sense, e.g. `<b>1.</b> definition <i>(glosses)</i><br/>`, plus explanation.
-   - fallback fields from Dodson where empty (if decision 1 = merge); keep `brief_modern` handling.
-2. Report: coverage, empties, fallbacks used, diffs vs Dodson for a review sample (author gate).
+   - fallback fields from Dodson v0.4 where UGL is empty (decision 1 = merge), carrying
+     `brief_modern` / `long_modern` with them; readers use `long_modern || long` like
+     `brief_modern || brief`.
+   - variant files `<n>-<digit>.json` and a base `<n>.json` for every number (decision 2).
+2. Report: coverage, empties, fallbacks used, diffs vs Dodson for a review sample (author gate),
+   and UGNT ids that don't resolve to an entry.
+2a. Variant lookup: shared helper in tc-ui-toolkit, callers in checking-tool-wrapper, wordAlignment
+   and translationCore; fix the `key=int` sorts in `scripts/lexicons/` (decision 2).
 3. Commit to DCS (per decision 4), bump the version, update manifest/README credits
    (unfoldingWord, CC BY-SA 4.0, Abbott-Smith; Dodson if fallback is used).
 4. Package `tcResources/en/lexicons/ugl/v<next>_Door43-Catalog/contents.zip`; `git rm` the old one.
 5. `npm run update-attributions`; update CLAUDE.md "Greek" lexicon note.
+6. **Later: retranslate the GL lexicons** (es-419, ar, fa, ru, hi, id, kn) from the new English with
+   `scripts/lexicons/` (see `plan/ai-translate-lexicon.md`), including variant files. Until then they
+   stay Dodson-based and variants fall back to their base entries.
 
 ## Verification
 - Extract the zip with adm-zip; compare with the DCS content (`diff -r`).
@@ -99,3 +144,6 @@ to use the unfoldingWord® Greek Lexicon instead: https://git.door43.org/unfoldi
   ResourcesHelpers*, ResourceHelpers*, MigrationActions tests (`npm run test-one`).
 - In the app: the startup log shows the new version copied; lexicon popup shows UGL senses for a
   sample (e.g. G48620 σύν), and a Dodson-fallback entry; AI suggestions gloss still populated.
+- Variants: G00955 (Luke 3:33) shows "Admin" and G00315 shows "to announce, report"; with a GL
+  lexicon (e.g. es-419) the same words fall back to the base entry without errors. Unit tests for
+  the helper: variant file present, absent (fallback), Hebrew ids unchanged.
