@@ -53,12 +53,33 @@ to use the unfoldingWord® Greek Lexicon instead: https://git.door43.org/unfoldi
 
 1. **Gaps:** merge UGL with Dodson fallback per field (recommended) / UGL only / UGL for `long`
    but keep Dodson `brief` for AI gloss.
+  - answer: accept suggestion
+
 2. **Variants:** base ids only, `...0` entry per number, no code changes (recommended) / add variant
    entries + lookup changes in tc-ui-toolkit, checking-tool-wrapper, wordAlignment, LexiconHelpers.
+
+   Why it matters: `lexiconEntryIdFromStrongs` drops the last digit, so a variant id opens the entry
+   of a different word. That's already wrong today with Dodson; the wrong gloss shows in the popup
+   and goes into the AI suggestions prompt. Example (UGNT v0.34, checked 2026-12-15):
+
+   | UGNT id | Word | UGL gloss | App shows today (Dodson) |
+   |---|---|---|---|
+   | G00310 | ἀγγελία | a message | a message ✓ |
+   | G00315 | ἀγγέλλω | to announce, report | **a message** ✗ |
+   | G00950 | ἀδίκως | unjustly | unjustly ✓ |
+   | G00955 | Ἀδμείν (a name) | Admin | **unjustly** ✗ |
+
+   126 UGNT ids are variants (mostly rare words and names); UGL has 125 of them.
+   - Base ids only: keeps today's behavior, wrong glosses included; fix variants in a follow-up.
+   - Support variants: package e.g. `31.5.json` (or full ids like `G00315.json`) and look up the
+     exact id first, then the base number. Needs a tc-ui-toolkit and a checking-tool-wrapper release;
+     the GL lexicons (es-419, ar, …) have no variant entries, so they need the fallback too.
+
 3. **Prior Dodson work:** finish and ship v0.4 `long_modern` first (then use it as fallback) / drop
    it and fall back to v0.3 / also retranslate GL lexicons (es-419, ar, fa, ru, hi, id, kn).
 4. **DCS source of truth:** generate JSON into `test_org/en_ugl` as a new version (recommended) /
    build straight from a pinned `unfoldingWord/en_ugl` commit.
+  - answer: for now put updated en_ugl up to test_org/en_ugl
 
 ## Sketch of the likely approach (pending decisions)
 
