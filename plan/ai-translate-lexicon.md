@@ -469,3 +469,14 @@ matches the tcResources zips. Initial commits `9b37838` (ugl), `d16df17` (uhl); 
 - qwen4 thinking controls tested again in LM Studio (MLX): `reasoning_effort` `low`/`high`/default and
   `chat_template_kwargs.reasoning_effort` make no consistent difference (500-1,400 reasoning tokens either way);
   `"off"` is rejected with HTTP 400. The empty `<think></think>` prefill is still the only way to turn it off.
+- 2026-12-15/16: `long_modern` update of the Greek lexicons. Retranslating the 141 entries (`run_longmodern.sh`,
+  qwen4) changed 133-139 per language, often for the worse (added "yo"/"я", infinitives, words repeated, English
+  left in), so it was not used. Instead `temp/es-419_lexicons/compare_longmodern.py` asked qwen4 (thinking on)
+  whether each old translation already says what `long_modern` says: keep 515, update 49 (es-419 22, ru 8,
+  ar 10, fa 9; verdicts in `longmodern/compare-<lang>.json`). Those 49 were edited by hand from the old
+  translation (staged in `longmodern/final/`), which also fixed a few old errors (es-419 4141 "hundo",
+  ar 2354/3649 wrong verbs, ar 1282 "saw" read as "see"). The 4 earlier hand fixes were kept.
+  Merged and packaged as Greek v0.2 for es-419, ru, ar and fa (`package_lexicon.py --lex ugl --version v0.2`;
+  ar/fa `config.json` copied, v0.1 removed); ar and fa working copies rebuilt in `out-ar`/`out-fa` from their
+  DCS repos (cloned to `temp/ar_ugl`, `temp/fa_ugl`). Repo commits with manifest 0.2 (source en_ugl 0.4) and a
+  README "Version 0.2" section, not pushed. Added "do not add я" to the Russian prompt.

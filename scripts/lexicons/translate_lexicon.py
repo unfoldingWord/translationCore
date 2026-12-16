@@ -141,7 +141,7 @@ LANGS = {
                grammar='"lit." -> "букв.", "met." -> "перен.", "pass:" -> "страд.:", "mid:" -> "сред.:", "trans:" -> "перех.:", '
                        '"intrans:" -> "неперех.:", "plur:" -> "мн.:", "subst." -> "сущ.", "acc." -> "вин.", "gen." -> "род.", "dat." -> "дат.", '
                        '"adv." -> "нареч.", "aor." -> "аор.", "neut." -> "ср. р.", "fut." -> "буд."',
-               first_person='"I loose" -> "развязываю", "I am led astray" -> "ввожусь в заблуждение", "I put to death" -> "умерщвляю"',
+               first_person='"I loose" -> "развязываю", "I am led astray" -> "ввожусь в заблуждение", "I put to death" -> "умерщвляю"; do not add "я"',
                terms='"a primitive root" -> "первичный корень", "from" -> "от", "compare" -> "ср.", "by implication" -> "косвенно", '
                      '"figuratively" -> "образно", "literally" -> "буквально", "properly" -> "собственно"'),
 }
