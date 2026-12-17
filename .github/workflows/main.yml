@@ -409,7 +409,7 @@ jobs:
         run: echo "Trim value is $TRIM"
 
       - name: add Delay
-        if: ${{ env.TRIM == '1' }}
+        if: ${{ env.TRIM == '0' }}
         run: sleep 60
         shell: bash
 
