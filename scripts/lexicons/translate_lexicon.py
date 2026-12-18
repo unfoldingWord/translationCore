@@ -78,6 +78,29 @@ LANGS = {
                      'Use the Persian letters ی and ک (never the Arabic ي and ك) and the zero-width non-joiner in forms like "می‌". '
                      'Translate Bible book names in references (e.g. "1 Chronicles 6:62" -> "اول تواریخ 6:62", "2 Samuel" -> "دوم سموئیل", '
                      '"Joshua" -> "یوشع")'),
+    # names and book names follow the Louis Segond 1910 (public domain); choices to be checked by a French speaker
+    'fr': dict(name='French (fr)', short='French', meaning='Sens :', usage='Emploi :', source='Origine :',
+               bible='French Bible (Louis Segond 1910)',
+               names='Jerusalem -> Jérusalem, Moses -> Moïse, Isaiah -> Ésaïe, Judea -> Judée, Emmanuel -> Emmanuel, '
+                     'Arabia -> Arabie',
+               kjv='"discomfit" = mettre en déroute, "base" = vil/méprisable, "report" = renommée, "wise" in "in any wise" = manière, '
+                   '"let" = empêcher, "quick" = vivant, "meat" = nourriture, "conversation" = conduite, "prevent" = devancer, '
+                   '"tush" = défense',
+               grammar='"lit." -> "litt.", "met." -> "fig.", "pass:" -> "pass. :", "mid:" -> "moy. :", "trans:" -> "trans. :", '
+                       '"intrans:" -> "intrans. :", "plur:" -> "plur. :", "subst." -> "subst.", "acc." -> "acc.", "gen." -> "gén.", '
+                       '"dat." -> "dat.", "adv." -> "adv.", "aor." -> "aor.", "neut." -> "neutre", "fut." -> "fut.". '
+                       '"pass:" always means the passive voice, never the verb "to pass"',
+               first_person='"I loose" -> "je délie", "I am led astray" -> "je suis égaré", "I put to death" -> "je mets à mort", '
+                            '"I love" -> "j\'aime"; keep "je" (or "j\'"), never use the infinitive',
+               terms='"a primitive root" -> "une racine primitive", "from" -> "de", "compare" -> "comparer", '
+                     '"by implication" -> "par implication", "figuratively" -> "au figuré", "literally" -> "littéralement", '
+                     '"properly" -> "proprement", "patrial" (name of the people of a place) -> "gentilé" (never "patronymique"), '
+                     '"patronymic(ally)" (from a father\'s name) -> "patronymique(ment)". '
+                     'Translate Bible book names in references (e.g. "1 Chronicles 6:62" -> "1 Chroniques 6:62", '
+                     '"2 Samuel" -> "2 Samuel", "Joshua" -> "Josué")',
+               extra='- Write names of peoples and clans in their French form (e.g. "Gadite" -> "Gadite", "Shimonite" -> '
+                     '"Siméonite", "Ammonite" -> "Ammonite"), not the English spelling.\n'
+                     '- Start glosses with a lowercase letter, as the English does, except proper names ("je glorifie", not "Je glorifie").'),
     # names and book names follow the Indian Revised Version (IRV), which tC's Hindi GLT (hglt) uses
     'hi': dict(name='Hindi (hi)', short='Hindi', meaning='अर्थ:', usage='प्रयोग:', source='स्रोत:',
                bible='Hindi Bible (Indian Revised Version, IRV)',

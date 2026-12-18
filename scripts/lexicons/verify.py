@@ -7,7 +7,7 @@ Reports, per lexicon:
 - entries that look untranslated (identical to English, or mostly English words)
 - labels Meaning/Usage/Source not converted to the target language
 - ar/fa/ru: words mixing Latin and the target script, Latin words not in the English, (fa) Arabic ي/ك
-Writes the flagged ids to <work>/verify_report[-<lang>].json. Usage: verify.py [--lang es-419|ar|fa|hi|id|kn|ru] [--partial]
+Writes the flagged ids to <work>/verify_report[-<lang>].json. Usage: verify.py [--lang es-419|ar|fa|fr|hi|id|kn|ru] [--partial]
 """
 import json, os, re, sys
 from translate_lexicon import load_entry, validate
@@ -19,6 +19,7 @@ WORK = os.environ.get('LEXICON_WORK') or os.path.join(TC, 'temp', 'es-419_lexico
 LEXICONS = {'ugl': 'src/ugl/content', 'uhl': 'src/uhl/content'}
 EN_WORDS = set('the of and to in is that for it with as was on be by this which or from an are his he they not who'.split())
 ID_WORDS = set('yang dan di dari ke untuk dengan ini itu atau adalah dalam tidak oleh pada sebagai juga seorang suatu akan'.split())
+FR_WORDS = set('le la les de des du et un une en au aux par pour que qui dans est sur se ne pas son sa ses ou il'.split())
 ES_WORDS = set('el la de y que en los las un una por con para del al se su lo como es no o más sus le'.split())
 LABELS = {
     'es-419': ('<i>Significado:</i>', '<i>Uso:</i>', '<i>Origen:</i>'),
@@ -27,6 +28,7 @@ LABELS = {
     'fa': ('<i>معنی:</i>', '<i>کاربرد:</i>', '<i>منشأ:</i>'),
     'id': ('<i>Arti:</i>', '<i>Penggunaan:</i>', '<i>Asal:</i>'),
     'kn': ('<i>ಅರ್ಥ:</i>', '<i>ಬಳಕೆ:</i>', '<i>ಮೂಲ:</i>'),
+    'fr': ('<i>Sens :</i>', '<i>Emploi :</i>', '<i>Origine :</i>'),
     'hi': ('<i>अर्थ:</i>', '<i>प्रयोग:</i>', '<i>स्रोत:</i>'),
 }
 EN_LABELS = ('<i>Meaning:</i>', '<i>Usage:</i>', '<i>Source:</i>')
@@ -65,7 +67,7 @@ def latin_ratio(text, lang):
 
 
 def words(text):
-    return re.findall(r'[a-záéíóúñü]+', re.sub(r'<[^>]+>', ' ', text.lower()))
+    return re.findall(r'[a-záéíóúñüàâçèêëîïôûùÿœæ]+', re.sub(r'<[^>]+>', ' ', text.lower()))
 
 
 def check(lex, lang, partial):
@@ -87,9 +89,9 @@ def check(lex, lang, partial):
         if out.get('long') == src.get('long') and len(src.get('long', '')) > 15:
             report['same_as_english'].append(i)
         text = out.get('long', '') + ' ' + out.get('brief', '')
-        if lang in ('es-419', 'id'):  # Latin-script languages: compare common English and target-language words
+        if lang in ('es-419', 'id', 'fr'):  # Latin-script languages: compare common English and target-language words
             w = words(text)
-            en, es = sum(x in EN_WORDS for x in w), sum(x in (ES_WORDS if lang == 'es-419' else ID_WORDS) for x in w)
+            en, es = sum(x in EN_WORDS for x in w), sum(x in {'es-419': ES_WORDS, 'id': ID_WORDS, 'fr': FR_WORDS}[lang] for x in w)
             english = en >= 3 and en > es
         else:
             english = latin_ratio(text, lang) > 0.3
@@ -117,7 +119,7 @@ def main():
         print(f"{lang} {lex}: {r['translated']}/{r['source']} translated; missing {len(r['missing'])}, extra {len(r['extra'])}, "
               f"structure {len(r['structure'])}, same-as-English {len(r['same_as_english'])}, "
               f"mostly-English {len(r['mostly_english'])}, labels {len(r['labels'])}"
-              + ('' if lang in ('es-419', 'id') else f", mixed-script {len(r['mixed_script'])}, new-Latin {len(r['new_latin'])}, "
+              + ('' if lang in ('es-419', 'id', 'fr') else f", mixed-script {len(r['mixed_script'])}, new-Latin {len(r['new_latin'])}, "
                  f"any-Latin {len(r['latin'])}" + (f", Arabic ي/ك {len(r['arabic_letters'])}" if lang == 'fa' else '')))
     json.dump(full, open(os.path.join(WORK, 'verify_report.json' if lang == 'es-419' else f'verify_report-{lang}.json'), 'w'), ensure_ascii=False, indent=1)
 
