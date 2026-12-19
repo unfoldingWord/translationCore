@@ -1,0 +1,2473 @@
+ ▐▛███▛█   Claude Code v2.1.347
+▝▜██████▀  Opus 5.5 · Claude Team
+ ▝▝   ▝▝   ~/Development/Electron/translationCore/temp
+
+
+❯ what is next for lexicon                                                      
+
+  Ran 5 shell commands · 1 failed (ctrl+o to expand)
+
+⏺ Still reading the plan. Next I'm checking what the latest commits changed so I
+  know where things stand now.
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ Your Hy-MT3 retranslation of es-419, ru and hi finished today at 17:19 and has
+  been repackaged, but none of it is committed or on DCS yet. And no lexicon
+  has been tested in the app.
+
+  Where things stand (from git status, plan/ai-translate-lexicon.md, the two
+  spreadsheets and the logs in temp/es-419_lexicons/):
+  - ar and fa: Hy-MT3 v0.3 (Greek) and v0.2 (Hebrew) are committed and pushed to
+    test_org.
+  - es-419, ru, hi: new zips are in tcResources, made at 17:19–17:20 today. They
+    are not committed:
+    - es-419: Greek v0.3. Hebrew stays at v0.1, probably on purpose: in the
+      Sonnet sample Hy-MT3 did worse than the current version (27 problems
+      against 21). That's my inference, so please confirm it.
+    - ru: Greek v0.3, Hebrew v0.2.
+    - hi: Greek v0.2, Hebrew v0.2.
+  - Sonnet samples (problems found, current → Hy-MT3): hi improved a lot (Greek
+    22→12, Hebrew 46→28), ru Hebrew improved (30→19), ru Greek stayed about the
+    same (12→11), es-419 Greek improved (15→8). In the Hebrew samples 11–18 of
+    every 100 calls failed, so those comparisons are based on about 85 entries.
+  - No job is running.
+
+  Suggested next steps, in order:
+  1. Commit the repack. The removals of the old version folders are staged, but
+     the new folders are untracked. Commit them per language, as you did for ar
+     and fa.
+  2. Update the DCS repos. temp/es-419_ugl, ru_ugl, ru_uhl, hi_ugl and hi_uhl
+     still have the old content. They need the new content, a manifest version
+     bump and a README note, and then you push them.
+  3. Bring the records up to date. The plan's Results section stops on
+     2026-12-16 and doesn't cover the ar/fa Hy-MT3 runs.
+     lexicon-translations.xlsx was saved at 05:49, before today's runs. One
+     spreadsheet is staged and the other is untracked, so decide whether they
+     belong in the repo at all.
+  4. Step 5: test in the app. This is the biggest gap. Set the gateway language
+     to each of es-419, ru, hi, ar and fa, and check the popups in
+     translationWords, translationNotes and wordAlignment. For ar and fa, look
+     at the right-to-left display. Also check that the AI suggestions prompt
+     still uses the English gloss.
+  5. Licenses (open question 3). The translations need the Dodson and Open
+     Scriptures credit, which may mean new entries on About → Licenses. That
+     probably means running npm run update-attributions.
+  6. Open a PR to develop once steps 1–5 are done.
+
+  Decisions only you can make (they don't block the steps above):
+  - Who does native-speaker review of each language (none has been reviewed),
+    and how big a sample is enough to ship.
+  - Whether to bundle Indonesian. Its Greek is still from en_ugl 0.3 and it's on
+    DCS but not in tcResources; Hy-MT3 would bring it up to date.
+  - Whether to try Kannada again with Hy-MT3 + Gemma.
+  - When to update the unfoldingWord org copies on DCS. They are behind test_org
+    (ar and fa are still v0.1), and hi has no repo there.
+  - Whether to pay for a full Sonnet check of ar and fa, about $45 per language.
+
+  Should I commit the es-419, ru and hi lexicon packages to this branch, one
+  commit per language?
+
+✻ Cogitated for 1m 1s · done Thursday 6:34 PM
+
+❯ yes, commit each language                                                     
+
+  Ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+⏺ Confirmed: the redo used Gemma, and every zip holds all its entries. I'm
+  committing each language now. The staged spreadsheet stays out of these
+  commits.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I made one commit per language on feature-mcleanb-translated-lexicons. Nothing
+  is pushed.
+
+  ┌───────────┬───────────────────────────┬─────────────────────────────────┐
+  │  Commit   │         Language          │             Change              │
+  ├───────────┼───────────────────────────┼─────────────────────────────────┤
+  │ d52016c93 │ Latin American Spanish    │ Greek v0.2 → v0.3. Hebrew stays │
+  │           │ (es-419)                  │  at v0.1.                       │
+  ├───────────┼───────────────────────────┼─────────────────────────────────┤
+  │ de100ac80 │ Russian (ru)              │ Greek v0.2 → v0.3, Hebrew v0.1  │
+  │           │                           │ → v0.2                          │
+  ├───────────┼───────────────────────────┼─────────────────────────────────┤
+  │ 611641028 │ Hindi (hi)                │ Greek v0.1 → v0.2, Hebrew v0.1  │
+  │           │                           │ → v0.2                          │
+  └───────────┴───────────────────────────┴─────────────────────────────────┘
+
+  Before committing, I checked that each new zip has all its entries: 5,408
+  Greek and 8,674 Hebrew. The commit messages follow the same pattern as your
+  Arabic and Persian ones. Each says every entry was translated again with
+  Hy-MT3, and gives the number of flagged entries Gemma redid (from
+  run_gl_redo.log): es-419 4 Greek, ru 5 Greek and 12 Hebrew, hi 5 Greek and 14
+  Hebrew.
+
+  Please check one thing: the es-419 message says the Hebrew lexicon stays at
+  v0.1 because the new translation was not better in the Sonnet sample. That
+  reason is my guess from the sample numbers, which you haven't confirmed. If
+  you had a different reason, I can reword that message before you push.
+
+  The two spreadsheets are still outside these commits.
+  lexicon-model-comparison.xlsx is staged and lexicon-translations.xlsx is
+  untracked. Both are from this morning, before today's es-419, ru and hi runs.
+
+  Next is updating the DCS repos in temp/ for es-419 Greek and for ru and hi,
+  both lexicons, to match these packages, so you can push them.
+
+✻ Cogitated for 26s · done Thursday 6:35 PM
+
+❯ update the DCS repos for es-419, ru and hi                                    
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The ru and hi repos have a DCS remote pointing to the unfoldingWord org rather
+  than test_org, so I'll check that before anything is pushed. Meanwhile I'm
+  gathering details for the READMEs. · summary
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ The earlier session already wrote most of the manifest and README text for
+  these repos. Before committing, I'm checking that text against the logs.
+
+  Ran 6 shell commands (ctrl+o to expand)
+
+⏺ The repo text checks out against the logs. I've fixed the outdated version
+  numbers on the README status lines and am committing each repo now.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+❯ did hi_uhl complete                                                           
+
+⏺ Yes, hi_uhl is done. It's committed as ae66263 with all 8,674 entries and has
+  not been pushed.
+
+  All five repos are committed locally. Each is one commit ahead of its remote,
+  and nothing is pushed:
+
+  ┌────────────┬─────────┬─────────┐
+  │    Repo    │ Commit  │ Version │
+  ├────────────┼─────────┼─────────┤
+  │ es-419_ugl │ 21aea2f │ 0.3     │
+  ├────────────┼─────────┼─────────┤
+  │ ru_ugl     │ 6b2893e │ 0.3     │
+  ├────────────┼─────────┼─────────┤
+  │ ru_uhl     │ be1ae1e │ 0.2     │
+  ├────────────┼─────────┼─────────┤
+  │ hi_ugl     │ ca3a7eb │ 0.2     │
+  ├────────────┼─────────┼─────────┤
+  │ hi_uhl     │ ae66263 │ 0.2     │
+  └────────────┴─────────┴─────────┘
+
+  What I checked first:
+  - Content: every entry in each repo is identical to the zip committed in
+    translationCore.
+  - Manifests and READMEs: they were already written for the new versions. Their
+    model names, redo counts and Sonnet sample figures all match the logs.
+  - Fix: the bold status line at the top of each README still showed the old
+    version, so I changed it. That was the only edit.
+
+  Before you push:
+  - ru_uhl: master tracks the DCS remote, which is unfoldingWord/ru_uhl, not
+    test_org. A plain git push there would send the update to the unfoldingWord
+    org. Use git push origin master to send it to test_org.
+  - ru and hi: all four repos also have a DCS remote pointing to the
+    unfoldingWord org. The other three track origin (test_org), so a plain push
+    goes to test_org.
+
+  One correction to my earlier commit: the Hindi commit in translationCore
+  (611641028) doesn't say that Hebrew 2904 and 4926 were then corrected by hand.
+  The hi_uhl README and manifest do say it. That commit is the latest on the
+  branch and isn't pushed, so I can change its message without trouble.
+
+  Should I add the two hand-corrected Hebrew entries (2904 and 4926) to the
+  message of the Hindi commit in translationCore?
+
+✻ Cooked for 1m 36s · done Thursday 6:40 PM
+
+❯ yes, amend the Hindi commit message                                           
+
+  Ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+⏺ I didn't change anything, because the branch has moved on since my last
+  message:
+
+  - You've added a commit on top, cdc77b994 "Add lexicon translation
+    spreadsheets", so the Hindi commit is no longer the latest.
+  - More important, git status shows the branch is now level with
+    origin/feature-mcleanb-translated-lexicons. That means the Hindi commit has
+    been pushed.
+
+  Changing the message now would rewrite the Hindi commit and your spreadsheet
+  commit after it, and would then need a force-push. That's risky if anyone else
+  has pulled the branch, and it isn't worth it for a commit message. The hand
+  fixes are already recorded where people will look: the hi_uhl README and
+  manifest name the two corrected entries, 2904 and 4926.
+
+  If you still want the change, I'd rewrite those two commits and you would
+  force-push with git push --force-with-lease. Otherwise I'll leave the history
+  as it is.
+
+  Should I leave the pushed Hindi commit message unchanged?
+
+✻ Cooked for 12s · done Thursday 6:40 PM
+
+❯ show me the results of  es-419_uhl                                            
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ The es-419 Hebrew retranslation is finished but not packaged. In the sample,
+  Gemma fixed every serious error Hy-MT3 made. That weakens my earlier guess
+  that you kept v0.1 because Hy-MT3 was worse.
+
+  The run: Hy-MT3 translated all 8,674 entries on Dec 17, 06:22–15:27, into
+  out-es-419-hymt/uhl/content/. Gemma then redid the 5 flagged entries: 831,
+  2005, 2505, 5472 and 6069. The shipped es-419 Hebrew lexicon is still the
+  qwen3.8 v0.1.
+
+  Sonnet sample of 100 random entries: in 24 of the 200 checks the API call
+  failed, so the comparison uses the 82 entries both versions got verdicts for.
+
+  ┌───────────────────────────────┬─────────┬───────┬───────┐
+  │                               │ Serious │ Minor │ Clean │
+  ├───────────────────────────────┼─────────┼───────┼───────┤
+  │ Current v0.1 (qwen3.8)        │ 3       │ 19    │ 60    │
+  ├───────────────────────────────┼─────────┼───────┼───────┤
+  │ Hy-MT3, before the Gemma redo │ 3       │ 21    │ 58    │
+  └───────────────────────────────┴─────────┴───────┴───────┘
+
+  The two versions are about level. Hy-MT3 is clean on 10 entries the current
+  version gets wrong, and gets 12 wrong that the current version handles
+  cleanly.
+
+  Serious errors in the current v0.1 (still in the shipped lexicon):
+  - 4402: "socket" left in English, and "fitly" rendered badly.
+  - 4926: "report" (news) translated as fama (fame).
+  - 5189: "tendril" left in English.
+
+  Serious errors in Hy-MT3, and what the Gemma redo did:
+  - 831: "mart" became martillo (hammer). After the redo it reads mercado.
+    Fixed.
+  - 2505: "lots" became sortijos (rings). After the redo it reads suertes, and
+    the Usage list is better (repartir, lisonjear). Fixed.
+  - 5472: "retreat" became retratarse (recant). After the redo it reads
+    retirarse / retroceder. Fixed.
+  - 6069: this one wasn't in the 82 because its check of the current version
+    failed. The names were left in English (Antothite, Anathoth) and "patrial"
+    was translated as patronímico. After the redo it reads anatotita / Anatot /
+    patrial. Fixed.
+  - 2005 was flagged by the automatic checks only, and the redo didn't change
+    its brief gloss (¡he aquí!).
+
+  What this means: with those fixes, Hy-MT3's serious count in this sample drops
+  from 3 to 0, against 3 for the current version. Its minor count stays a
+  little higher. The sample hasn't been judged again since the redo, so the 0 is
+  my reading of the before/after text, not a Sonnet verdict.
+
+  To decide between the two versions, I can run Sonnet again on the same 100
+  entries after the redo. That costs about $0.35. If Hy-MT3 comes out ahead, I'd
+  package it as es-419 Hebrew v0.2, matching ru and hi.
+
+  Should I run the $0.35 Sonnet check on the 100 sample entries of the es-419
+  Hebrew translation, now that Gemma has redone them?
+
+✻ Baked for 33s · done Thursday 6:45 PM
+
+❯ yes, run the Sonnet check                                                     
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ The earlier calls failed with HTTP 402, meaning the OpenRouter account ran out
+  of credit, so I'll stop and tell you if it happens again. Meanwhile I'm
+  rerunning the same 100 entries and retrying the 13 that never got a verdict. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 100 checks came back this time. Next I'm retrying the 13 current-version
+  entries, after confirming the files I'm using match the shipped v0.1 zip.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ Sonnet check of the es-419 Hebrew lexicon after the Gemma redo
+
+  The new version has fewer serious errors but more minor ones. With all 100
+  sample entries now judged, the two versions are close.
+
+  ┌─────────────────────────────────┬─────────┬───────┬───────┐
+  │        Same 100 entries         │ Serious │ Minor │ Clean │
+  ├─────────────────────────────────┼─────────┼───────┼───────┤
+  │ Current v0.1 (qwen3.8, shipped) │ 4       │ 22    │ 74    │
+  ├─────────────────────────────────┼─────────┼───────┼───────┤
+  │ Hy-MT3 + Gemma redo             │ 2       │ 30    │ 68    │
+  └─────────────────────────────────┴─────────┴───────┴───────┘
+
+  - 13 entries are clean in the new version but flagged in the current one, and
+    19 are the other way round.
+  - Judge noise: I counted 85 entries that the redo left unchanged and Sonnet
+    judged twice. On 5 of them Sonnet gave a different verdict the second time.
+    So the gap of 8 in minor problems is only a little bigger than the noise.
+  - The redo worked: 831, 2505 and 6069 are now clean, and 5472 is down to
+    minor.
+  - Cost: about $0.35 in total.
+
+  Serious errors
+
+  ┌───────┬─────────────────────────────┬───────────────────────────────────┐
+  │ Entry │        Current v0.1         │          Hy-MT3 + Gemma           │
+  ├───────┼─────────────────────────────┼───────────────────────────────────┤
+  │ 4402  │ "socket" left in English    │ fine                              │
+  ├───────┼─────────────────────────────┼───────────────────────────────────┤
+  │ 4926  │ "report" given as fama      │ fine                              │
+  │       │ (fame)                      │                                   │
+  ├───────┼─────────────────────────────┼───────────────────────────────────┤
+  │ 5189  │ "tendril" left in English   │ fine                              │
+  ├───────┼─────────────────────────────┼───────────────────────────────────┤
+  │ 6208  │ fine                        │ "patrial" given as patronímico;   │
+  │       │                             │ "tush" (tusk) left in English     │
+  ├───────┼─────────────────────────────┼───────────────────────────────────┤
+  │ 6657  │ "siding" (side, slope)      │ given as desviación (detour)      │
+  │       │ given as andén (platform)   │                                   │
+  └───────┴─────────────────────────────┴───────────────────────────────────┘
+
+  6657 is wrong in both versions.
+
+  A pattern behind 6208
+
+  I searched every entry to see whether 6208 is a one-off:
+  - 85 English entries contain "patrial" (a word for someone from a place). It
+    should become gentilicio.
+  - Current v0.1: keeps the English word "patrial" in 84 of them.
+  - Hy-MT3:
+    - keeps "patrial" in 17 entries;
+    - uses gentilicio in 10;
+    - uses patronímico in 123 entries, but only 112 English entries say
+      "patronymic".
+
+  My rough estimate is that a few dozen "patrial" entries were mistranslated as
+  patronímico. I haven't checked them one by one. It is a single consistent word
+  swap, so a script could fix it by matching against the English.
+
+  Recommendation
+
+  I'd use the new version, as v0.2, but only after:
+  1. a script fixes "patrial" in all 85 entries;
+  2. 6208 and 6657 are fixed by hand.
+
+  The new version's 2 serious errors are fixable and the current one's 4 would
+  ship as they are. Its extra minor problems are close to judge noise. It would
+  also make es-419 match ru and hi. If you'd rather not ship more minor wording
+  issues to Spanish users, keeping v0.1 is defensible.
+
+  The results are in temp/es-419_lexicons/longmodern/:
+  - check-sonnet-es-419-uhl-gemma.json: the 100 checks of the new version.
+  - check-sonnet-es-419-uhl-cur-retry.json: a copy of the current-version
+    results with the 13 failed checks redone. The original result files are
+    unchanged.
+
+  Should I fix the "patrial" entries and 6208 and 6657 in the new es-419 Hebrew
+  translation, then package it as v0.2 in translationCore and the
+  temp/es-419_uhl repo, without committing yet?
+✻ Cooked for 2m 14s · done Thursday 6:48 PM
+
+❯ yes, fix patrial and package es-419 Hebrew as v0.2                            
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I've confirmed the es-419 Greek v0.3 was packaged from Hy-MT3 output, so
+  Hebrew will follow the same path. I'm checking three entries that contain both
+  "patrial" and "patronymic", plus the feminine form and 6208/6657, before
+  running any script. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The script needs care around feminine forms and mixed entries, so I'll fix
+  entries 4084 and 8491 by hand after backing up the files. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Most files are on one line, so I'm rewriting the 72 changed files in that
+  format, then making the four hand fixes.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ verify.py only reads out/ for es-419, so I'm swapping the Hebrew working copy
+  first. The current v0.1 goes to a backup folder.
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ The model dropped one item from the Usage list of 3027 ("hand"): "×
+  themselves". I'm putting it back as "× ellos mismos".
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The Hebrew lexicon now passes verify.py with no flags. Next I'm packaging it
+  as v0.2.
+
+⏺ Bash(cd /Users/blm0/Development/Electron/translationCore
+      set -e…)
+  ⎿         0
+     es-419 uhl: 8674 entries -> /Users/blm0/Development/Electron/translati
+     onCore/tcResources/es-419/lexicons/uhl/v0.2_Door43-Catalog/contents.zi
+     … +10 lines (ctrl+o to expand)
+  ⎿  (file diff unavailable for this command; 4 files changed)
+
+⏺ The new zip is in place and the v0.1 folder is gone. Nothing is staged. Next
+  I'm updating the repo's manifest and README, following ru_uhl.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ I've packaged the es-419 Hebrew lexicon as v0.2, with the "patrial" error and
+  the hand fixes corrected. Nothing is committed or pushed.
+
+  Fixes to the Hy-MT3 + Gemma translation
+  - "patrial" → gentilicio in 74 entries. A script changed 72 of them: the 85
+    English entries that say "patrial" but not "patronymic". I changed 4084 and
+    8491 by hand because they contain both words. 91 was already right.
+    Afterwards, no "patrial" entry still says patronímico.
+  - 6208: "tush" left in English is now "colmillo". This entry also got the
+    gentilicio fix.
+  - 6657: "siding" is now "costado" (side), replacing desviación (detour).
+  - 3027 ("hand"): this one came up during the checks. The model had dropped one
+    item from the Usage list ("× themselves"), so I added it back as "× ellos
+    mismos".
+
+  The 76 files I changed are backed up in
+  temp/es-419_lexicons/backup/es-419-uhl-before-patrial/.
+
+  Checks
+  - verify.py --lang es-419: Hebrew has 8,674/8,674 entries and no flags.
+  - All 8,674 entries in the new zip match the working copy and the repo. The
+    zip layout matches the other lexicons.
+  - The Hebrew word index file is unchanged from v0.1.
+
+  What changed on disk
+  - translationCore: I added
+    tcResources/es-419/lexicons/uhl/v0.2_Door43-Catalog/ and deleted the v0.1
+    folder. Neither change is staged.
+  - Working copy: temp/es-419_lexicons/out/uhl/ now holds the new translation.
+    The old v0.1 files are in backup/out-es-419-uhl-v0.1/.
+  - temp/es-419_uhl repo: 7,236 files changed: the content, plus manifest.yaml
+    and README.md, updated the same way as ru_uhl. The manifest now says version
+    0.2, modified 2026-12-17, and names Hy-MT3, the 5 Gemma redos and the 76
+    corrections. The README gives the Sonnet result: 2 serious and 30 minor
+    problems, against 4 serious and 22 minor for v0.1. It also says both serious
+    problems were then fixed.
+
+  Not done yet
+  - Many names in the Hebrew lexicon are still in English form, for example
+    Beriite, Jizreelite and Shimonite; Spanish forms would end in -ita. That is
+    the main kind of minor problem Sonnet found. Fixing it would take a separate
+    pass.
+  - The plan file and spreadsheet don't record today's work yet.
+
+  Should I commit the new es-419 Hebrew package in translationCore and the
+  es-419_uhl repo, one commit each?
+
+✻ Cogitated for 2m 6s · done Thursday 6:57 PM
+
+❯ yes, commit each                                                              
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I made both commits. Neither is pushed.
+
+  - translationCore 66188dd92 "Update Latin American Spanish Hebrew lexicon to
+    UHL v0.2": swaps the v0.1 folder for v0.2. The working tree is clean, and
+    the branch is now one commit ahead of origin.
+  - es-419_uhl 7546d85 "Update es-419 uhl lexicon to v0.2 (new Hy-MT3
+    translation)": 7,236 files, including the content, manifest and README. The
+    repo is one commit ahead of origin, which is test_org (its only remote). A
+    plain git push is safe.
+
+  All six lexicon repos are now committed and waiting for you to push them:
+  es-419_ugl, es-419_uhl, ru_ugl, ru_uhl, hi_ugl and hi_uhl. Remember that
+  ru_uhl tracks the unfoldingWord remote, so use git push origin master there.
+  The other five track test_org.
+
+  Still to do:
+  - Push the translationCore branch.
+  - Record today's work in plan/ai-translate-lexicon.md and the spreadsheet.
+  - Test the popups in the app, which hasn't been done for any language.
+
+✻ Baked for 17s · done Thursday 7:04 PM
+
+❯ now translate fr                                                              
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Most of what French needs is clear. Next I'm reading how verify.py handles
+  Latin-script languages (es-419, id), since French needs the same kind of
+  untranslated-English check.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The French settings are ready in translate_lexicon.py, and verify.py still
+  needs French common words for its English check. I'm checking the script's
+  options for a trial run next. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Hy-MT3 is available on the remote server. I'm adding French to the scripts
+  now.
+
+⏺ Update(~/Development/Electron/translationCore/scripts/lexicons/translate_lexic
+        on.py)
+  ⎿  Added 21 lines
+       78                       'Use the Persian letters ی and ک (never t
+           he Arabic ي and ك) and the zero-width non-joiner in forms like
+            "می‌". '
+       79                       'Translate Bible book names in references
+            (e.g. "1 Chronicles 6:62" -> "اول تواریخ 6:62", "2 Samuel" ->
+            "دوم سموئیل", '
+       80                       '"Joshua" -> "یوشع")'),
+       81 +    # names and book names follow the Louis Segond 1910 (publi
+          +c domain); choices to be checked by a French speaker          
+       82 +    'fr': dict(name='French (fr)', short='French', meaning='Se
+          +ns :', usage='Emploi :', source='Origine :',                  
+       83 +               bible='French Bible (Louis Segond 1910)',      
+       84 +               names='Jerusalem -> Jérusalem, Moses -> Moïse, 
+          +Isaiah -> Ésaïe, Judea -> Judée, Emmanuel -> Emmanuel, '      
+       85 +                     'Arabia -> Arabie',                      
+       86 +               kjv='"discomfit" = mettre en déroute, "base" = 
+          +vil/méprisable, "report" = renommée, "wise" in "in any wise" =
+          + manière, '                                                   
+       87 +                   '"let" = empêcher, "quick" = vivant, "meat"
+          + = nourriture, "conversation" = conduite',                    
+       88 +               grammar='"lit." -> "litt.", "met." -> "fig.", "
+          +pass:" -> "pass. :", "mid:" -> "moy. :", "trans:" -> "trans. :
+          +", '                                                          
+       89 +                       '"intrans:" -> "intrans. :", "plur:" ->
+          + "plur. :", "subst." -> "subst.", "acc." -> "acc.", "gen." -> 
+          +"gén.", '                                                     
+       90 +                       '"dat." -> "dat.", "adv." -> "adv.", "a
+          +or." -> "aor.", "neut." -> "neutre", "fut." -> "fut.". '      
+       91 +                       '"pass:" always means the passive voice
+          +, never the verb "to pass"',                                  
+       92 +               first_person='"I loose" -> "je délie", "I am le
+          +d astray" -> "je suis égaré", "I put to death" -> "je mets à m
+          +ort", '                                                       
+       93 +                            '"I love" -> "j\'aime"; keep "je" 
+          +(or "j\'"), never use the infinitive',                        
+       94 +               terms='"a primitive root" -> "une racine primit
+          +ive", "from" -> "de", "compare" -> "comparer", '              
+       95 +                     '"by implication" -> "par implication", "
+          +figuratively" -> "au figuré", "literally" -> "littéralement", 
+          +'                                                             
+       96 +                     '"properly" -> "proprement", "patrial" (n
+          +ame of the people of a place) -> "gentilé" (never "patronymiqu
+          +e"), '                                                        
+       97 +                     '"patronymic(ally)" (from a father\'s nam
+          +e) -> "patronymique(ment)". '                                 
+       98 +                     'Translate Bible book names in references
+          + (e.g. "1 Chronicles 6:62" -> "1 Chroniques 6:62", '          
+       99 +                     '"2 Samuel" -> "2 Samuel", "Joshua" -> "J
+          +osué")',                                                      
+      100 +               extra='- Write names of peoples and clans in th
+          +eir French form (e.g. "Gadite" -> "Gadite", "Shimonite" -> '  
+      101 +                     '"Siméonite", "Ammonite" -> "Ammonite"), 
+          +not the English spelling.'),                                  
+      102      # names and book names follow the Indian Revised Version (
+           IRV), which tC's Hindi GLT (hglt) uses
+      103      'hi': dict(name='Hindi (hi)', short='Hindi', meaning='अर्थ:
+           ', usage='प्रयोग:', source='स्रोत:',
+      104                 bible='Hindi Bible (Indian Revised Version, IRV
+           )',
+
+⏺ Bash(cd /Users/blm0/Development/Electron/translationCore/scripts/lexicons
+      python3 - <<'E'…)
+  ⎿   scripts/lexicons/translate_lexicon.py | 21 +++++++++++++++++++++
+      scripts/lexicons/verify.py            | 12 +++++++-----
+      2 files changed, 28 insertions(+), 5 deletions(-)
+     … +26 lines (ctrl+o to expand)
+  ⎿  Updated
+     ~/Development/Electron/translationCore/scripts/lexicons/verify.py +7
+     -5
+       7  - entries that look untranslated (identical to English, or most
+          ly English words)
+       8  - labels Meaning/Usage/Source not converted to the target langu
+          age
+       9  - ar/fa/ru: words mixing Latin and the target script, Latin wor
+          ds not in the English, (fa) Arabic ي/ك
+      10 -Writes the flagged ids to <work>/verify_report[-<lang>].json. U
+         -sage: verify.py [--lang es-419|ar|fa|hi|id|kn|ru] [--partial]  
+      10 +Writes the flagged ids to <work>/verify_report[-<lang>].json. U
+         +sage: verify.py [--lang es-419|ar|fa|fr|hi|id|kn|ru] [--partial
+         +]                                                              
+      11  """
+      12  import json, os, re, sys
+      13  from translate_lexicon import load_entry, validate
+     ...
+      19  LEXICONS = {'ugl': 'src/ugl/content', 'uhl': 'src/uhl/content'}
+      20  EN_WORDS = set('the of and to in is that for it with as was on 
+          be by this which or from an are his he they not who'.split())
+      21  ID_WORDS = set('yang dan di dari ke untuk dengan ini itu atau a
+          dalah dalam tidak oleh pada sebagai juga seorang suatu akan'.sp
+          lit())
+      22 +FR_WORDS = set('le la les de des du et un une en au aux par pou
+         +r que qui dans est sur se ne pas son sa ses ou il'.split())    
+      23  ES_WORDS = set('el la de y que en los las un una por con para d
+          el al se su lo como es no o más sus le'.split())
+      24  LABELS = {
+      25      'es-419': ('<i>Significado:</i>', '<i>Uso:</i>', '<i>Origen
+          :</i>'),
+     ...
+      28      'fa': ('<i>معنی:</i>', '<i>کاربرد:</i>', '<i>منشأ:</i>'),
+      29      'id': ('<i>Arti:</i>', '<i>Penggunaan:</i>', '<i>Asal:</i>'
+          ),
+      30      'kn': ('<i>ಅರ್ಥ:</i>', '<i>ಬಳಕೆ:</i>', '<i>ಮೂಲ:</i>'),
+      31 +    'fr': ('<i>Sens :</i>', '<i>Emploi :</i>', '<i>Origine :</i
+         +>'),                                                           
+      32      'hi': ('<i>अर्थ:</i>', '<i>प्रयोग:</i>', '<i>स्रोत:</i>'),
+      33  }
+      34  EN_LABELS = ('<i>Meaning:</i>', '<i>Usage:</i>', '<i>Source:</i
+          >')
+     ...
+      67 
+      68 
+      69  def words(text):
+      68 -    return re.findall(r'[a-záéíóúñü]+', re.sub(r'<[^>]+>', ' ',
+         - text.lower()))                                                
+      70 +    return re.findall(r'[a-záéíóúñüàâçèêëîïôûùÿœæ]+', re.sub(r'
+         +<[^>]+>', ' ', text.lower()))                                  
+      71 
+      72 
+      73  def check(lex, lang, partial):
+     ...
+      89          if out.get('long') == src.get('long') and len(src.get('
+          long', '')) > 15:
+      90              report['same_as_english'].append(i)
+      91          text = out.get('long', '') + ' ' + out.get('brief', '')
+      90 -        if lang in ('es-419', 'id'):  # Latin-script languages:
+         - compare common English and target-language words              
+      92 +        if lang in ('es-419', 'id', 'fr'):  # Latin-script lang
+         +uages: compare common English and target-language words        
+      93              w = words(text)
+      92 -            en, es = sum(x in EN_WORDS for x in w), sum(x in (E
+         -S_WORDS if lang == 'es-419' else ID_WORDS) for x in w)         
+      94 +            en, es = sum(x in EN_WORDS for x in w), sum(x in {'
+         +es-419': ES_WORDS, 'id': ID_WORDS, 'fr': FR_WORDS}[lang] for x 
+         +in w)                                                          
+      95              english = en >= 3 and en > es
+      96          else:
+     … +9 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ French is now in both scripts. Next is a trial on 15 Greek and 15 Hebrew
+  entries chosen from earlier problem cases, before committing about 3 hours of
+  server time.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The command failed because zsh passed the options as a single argument. I'm
+  running it again with an array.
+
+  Ran 2 shell commands (ctrl+o to expand)
+⏺ The trial results look good overall, but Strong's numbers came out in French
+  quotes (« H98 ») rather than straight quotes, which might affect the popup, so
+  I'm checking whether the app depends on that. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The popup shows the entry's HTML without parsing Strong's numbers, so the «
+  H98 » quotes are cosmetic and I'll switch them back to "H98" by script after
+  the run. Before the full run I'm fixing three prompt issues from the trial:
+  lowercase glosses, devancer for "prevent", and défense for "tush". · summary
+
+⏺ Bash(cd /Users/blm0/Development/Electron/translationCore/scripts/lexicons
+      python3 - <<'E'…)
+  ⎿  King James Version (1611 English) renders the word, separated by comma
+     s. Read each item in its archaic KJV sense, not its modern sense (e.g.
+      "discomfit" = mettre en déroute, "base" = vil/méprisable, "report" =
+     … +8 lines (ctrl+o to expand)
+  ⎿  Updated ~/Development/Electron/translationCore/scripts/lexicons/transl
+     ate_lexicon.py +4 -2
+      84                 names='Jerusalem -> Jérusalem, Moses -> Moïse, I
+          saiah -> Ésaïe, Judea -> Judée, Emmanuel -> Emmanuel, '
+      85                       'Arabia -> Arabie',
+      86                 kjv='"discomfit" = mettre en déroute, "base" = v
+          il/méprisable, "report" = renommée, "wise" in "in any wise" = m
+          anière, '
+      87 -                   '"let" = empêcher, "quick" = vivant, "meat" 
+         -= nourriture, "conversation" = conduite',                      
+      87 +                   '"let" = empêcher, "quick" = vivant, "meat" 
+         += nourriture, "conversation" = conduite, "prevent" = devancer (
+         +go before), '                                                  
+      88 +                   '"tush" = défense (tusk)',                  
+      89                 grammar='"lit." -> "litt.", "met." -> "fig.", "p
+          ass:" -> "pass. :", "mid:" -> "moy. :", "trans:" -> "trans. :",
+           '
+      90                         '"intrans:" -> "intrans. :", "plur:" -> 
+          "plur. :", "subst." -> "subst.", "acc." -> "acc.", "gen." -> "g
+          én.", '
+      91                         '"dat." -> "dat.", "adv." -> "adv.", "ao
+          r." -> "aor.", "neut." -> "neutre", "fut." -> "fut.". '
+     ...
+       99                       'Translate Bible book names in references
+            (e.g. "1 Chronicles 6:62" -> "1 Chroniques 6:62", '
+      100                       '"2 Samuel" -> "2 Samuel", "Joshua" -> "J
+           osué")',
+      101                 extra='- Write names of peoples and clans in th
+           eir French form (e.g. "Gadite" -> "Gadite", "Shimonite" -> '
+      101 -                     '"Siméonite", "Ammonite" -> "Ammonite"), 
+          -not the English spelling.'),                                  
+      102 +                     '"Siméonite", "Ammonite" -> "Ammonite"), 
+          +not the English spelling.\n'                                  
+      103 +                     '- Start glosses with a lowercase letter,
+          + as the English does, except proper names ("je glorifie", not 
+          +"Je glorifie").'),                                            
+      104      # names and book names follow the Indian Revised Version (
+           IRV), which tC's Hindi GLT (hglt) uses
+      105      'hi': dict(name='Hindi (hi)', short='Hindi', meaning='अर्थ:
+           ', usage='प्रयोग:', source='स्रोत:',
+      106                 bible='Hindi Bible (Indian Revised Version, IRV
+           )',
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Hy-MT3 ignores the lowercase rule, so "Je …" stays and a script can fix it
+  later, and my "(tusk)" note leaked into the 6208 text, so I'm removing those
+  notes from the prompt. Next I'm checking the 6923 Usage list. · summary
+
+⏺ Bash(cd /Users/blm0/Development/Electron/translationCore/temp/es-419_lexicons
+      python3 -c "import
+      json;print(json.load(open('trial-fr2/uhl/content/6923.json'))['long'…)
+  ⎿  .<br/><i>Emploi :</i> venir (aller, (fuir)) avant, décevoir, rencontre
+     r, empêcher.<br/><i>Origine :</i> une racine primitive ;
+     87:                   '"let" = empêcher, "quick" = vivant, "meat" = no
+     urriture, "conversation" = conduite, "prevent" = devancer, '
+  ⎿  Updated ~/Development/Electron/translationCore/scripts/lexicons/transl
+     ate_lexicon.py +2 -2
+      84                 names='Jerusalem -> Jérusalem, Moses -> Moïse, I
+          saiah -> Ésaïe, Judea -> Judée, Emmanuel -> Emmanuel, '
+      85                       'Arabia -> Arabie',
+      86                 kjv='"discomfit" = mettre en déroute, "base" = v
+          il/méprisable, "report" = renommée, "wise" in "in any wise" = m
+          anière, '
+      87 -                   '"let" = empêcher, "quick" = vivant, "meat" 
+         -= nourriture, "conversation" = conduite, "prevent" = devancer (
+         -go before), '                                                  
+      88 -                   '"tush" = défense (tusk)',                  
+      87 +                   '"let" = empêcher, "quick" = vivant, "meat" 
+         += nourriture, "conversation" = conduite, "prevent" = devancer, 
+         +'                                                              
+      88 +                   '"tush" = défense',                         
+      89                 grammar='"lit." -> "litt.", "met." -> "fig.", "p
+          ass:" -> "pass. :", "mid:" -> "moy. :", "trans:" -> "trans. :",
+           '
+      90                         '"intrans:" -> "intrans. :", "plur:" -> 
+          "plur. :", "subst." -> "subst.", "acc." -> "acc.", "gen." -> "g
+          én.", '
+      91                         '"dat." -> "dat.", "adv." -> "adv.", "ao
+          r." -> "aor.", "neut." -> "neutre", "fut." -> "fut.". '
+
+⏺ Hy-MT3 still renders "prevent" in entry 6923 as "empêcher", so I'll hand-fix
+  that later. The full French run is starting now, about 3 hours, writing to
+  out-fr-hymt/. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The French run is underway, taking about 37 minutes for Greek and around 2
+  hours for Hebrew. Meanwhile I'm adding French to the Sonnet check script so
+  it's ready when the run finishes. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The French translation is running: Hy-MT3 on the remote server, about 37
+  minutes for Greek and then roughly 2 hours for Hebrew. I'll pick it up when it
+  finishes.
+
+  Setup
+  - Script changes: I added French to scripts/lexicons/translate_lexicon.py and
+    verify.py, and to the Sonnet check script in the work folder. Nothing is
+    committed.
+  - Labels: Sens : / Emploi : / Origine :.
+  - Names: Louis Segond 1910 spelling (Jérusalem, Moïse, Ésaïe, Siméonite).
+  - Verbs: first-person glosses keep "je" ("je délie").
+  - King James senses, for example quick = vivant, meat = nourriture, prevent =
+    devancer.
+  - French grammar abbreviations: pass., moy., trans., litt., fig.
+  - "patrial" → gentilé: I added this rule up front because of the es-419
+    problem. The trial got it right (2130 "gentilé dérivé de").
+
+  These are my own choices and a French speaker should check them, as with the
+  other languages.
+
+  Trial (30 entries, then 10 again)
+  Meaning, labels and names were mostly good: 4926 renommée, 5189 vrille, 4683
+  langes, 8099 Siméonite. It had these problems, which I'll fix after the run:
+  - glosses start with a capital "Je";
+  - Strong's numbers come back in French quotes, « H98 » (the popup doesn't
+    depend on the quotes);
+  - "prevent" in 6923 is still empêcher (hinder);
+  - 6657 "siding" became voie de garage, a railway siding;
+  - 3027 drops a × mark again;
+  - 1497 says "un idole" instead of "une idole".
+
+  After the run
+  1. verify.py.
+  2. A Sonnet sample check of 50 Greek and 100 Hebrew entries, about $0.45.
+  3. Gemma redoes the flagged entries.
+  4. Script fixes for the capitals and the quotes around Strong's numbers, plus
+     hand fixes for the entries above.
+
+  I'll then stop and show you the results before packaging or committing
+  anything.
+
+  For you to decide: translationCore doesn't bundle any French resources yet;
+  there is no tcResources/fr. Before shipping a French lexicon we should check
+  how the app picks the gateway language when the only French resources are the
+  lexicons.
+
+✻ Cooked for 4m 31s · done Thursday 7:56 PM
+
+❯ how much longer                                                               
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ About 2¼ hours more, so the run should finish around 22:30–22:45 EST. It's
+  20:26 now.
+
+  - Greek: 4,170 of 5,408 entries done (batch 834 of 1,082). The script says
+    about 9 minutes left.
+  - Hebrew: 8,674 entries, not started. The Hebrew runs for es-419, ar and fa
+    each took about 1h50 to 2h20 on this server.
+
+  After that come the checks: verify.py and the Sonnet sample take a few
+  minutes. The Gemma redo depends on how many entries get flagged. With 12–14
+  flagged Hebrew entries (es-419, ru, hi) it took about half an hour. With about
+  100 or more (ar, fa) it took 3–6 hours.
+
+✻ Cooked for 12s · done Thursday 8:26 PM
+
+❯ of the gl languages, what are the ones spoken by the most people              
+
+⏺ These are approximate total speaker counts (first plus second language), from
+  my memory of Ethnologue's recent figures. I haven't checked them against a
+  source here. The list is the gateway languages that translationCore bundles in
+  tcResources, plus French.
+
+  ┌──────┬───────────────┬─────────────────────────────────┬────────────────┐
+  │ Rank │   Language    │  Speakers (approx., millions)   │  Translated    │
+  │      │               │                                 │    lexicon     │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 1    │ English       │ ~1,500                          │ source         │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 2    │ Hindi (hi)    │ ~600                            │ ✅             │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 3    │ Spanish       │ ~560                            │ ✅             │
+  │      │ (es-419)      │                                 │                │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 4    │ Arabic (ar)   │ ~330 (mostly second-language    │ ✅             │
+  │      │               │ Standard Arabic)                │                │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 5    │ French (fr)   │ ~310                            │ running now    │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 6    │ Bengali (bn)  │ ~280                            │ —              │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 7    │ Russian (ru)  │ ~255                            │ ✅             │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 8    │ Indonesian    │ ~250 (mostly second language)   │ on DCS, not    │
+  │      │ (id)          │                                 │ bundled        │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 9    │ Marathi (mr)  │ ~100                            │ —              │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 10   │ Telugu (te)   │ ~95                             │ —              │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 11   │ Vietnamese    │ ~85                             │ —              │
+  │      │ (vi)          │                                 │                │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 12   │ Persian (fa)  │ ~80 (Iranian Persian; more with │ ✅             │
+  │      │               │  Dari and Tajik)                │                │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 13   │ Gujarati (gu) │ ~60                             │ —              │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 14   │ Kannada (kn)  │ ~60                             │ dropped        │
+  │      │               │                                 │ (quality)      │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 15   │ Odia (or)     │ ~40                             │ —              │
+  ├──────┼───────────────┼─────────────────────────────────┼────────────────┤
+  │ 16   │ Nepali (ne)   │ ~30                             │ —              │
+  └──────┴───────────────┴─────────────────────────────────┴────────────────┘
+
+  What this means for the lexicons:
+  - With French, the lexicons will cover the five biggest bundled gateway
+    languages after English.
+  - Bengali is the largest bundled one with no lexicon, at about 280 million
+    speakers.
+  - Indonesian already has a lexicon, but it isn't bundled and its Greek
+    predates the newer English wording. Rerunning it with Hy-MT3, as for the
+    others, would be a cheap win.
+  - After those, Marathi, Telugu and Vietnamese are next by speaker count.
+    Kannada showed that the Indic languages need a quality check before
+    committing to a full run.
+
+  Some large gateway languages aren't bundled in translationCore, such as
+  Portuguese, Urdu, Swahili and Mandarin. I haven't checked whether the app
+  supports them.
+
+  If you want sourced figures for a planning document, I can look up the current
+  Ethnologue numbers.
+
+✻ Sautéed for 17s · done Thursday 9:21 PM
+
+❯ of all the languages, what are the ones spoken by the most people             
+
+⏺ These are approximate total speakers (first plus second language), from my
+  memory of Ethnologue's recent figures. I haven't checked them against a source
+  here, and counts vary between sources, especially for second-language
+  speakers.
+
+  ┌──────┬───────────────┬─────────────────────────┬────────────────────────┐
+  │ Rank │   Language    │     Total speakers      │  Translated lexicon?   │
+  │      │               │   (approx., millions)   │                        │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 1    │ English       │ ~1,500                  │ source                 │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 2    │ Mandarin      │ ~1,150                  │ — (not bundled in tC)  │
+  │      │ Chinese       │                         │                        │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 3    │ Hindi         │ ~610                    │ ✅                     │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 4    │ Spanish       │ ~560                    │ ✅                     │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 5    │ Standard      │ ~335 (almost all second │ ✅                     │
+  │      │ Arabic        │  language)              │                        │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 6    │ French        │ ~310                    │ running now            │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 7    │ Bengali       │ ~285                    │ —                      │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 8    │ Portuguese    │ ~265                    │ — (not bundled)        │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 9    │ Russian       │ ~255                    │ ✅                     │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 10   │ Indonesian    │ ~250 (mostly second     │ on DCS, not bundled    │
+  │      │               │ language)               │                        │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 11   │ Urdu          │ ~245                    │ — (not bundled)        │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 12   │ German        │ ~135                    │ —                      │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 13   │ Japanese      │ ~125                    │ —                      │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 14   │ Nigerian      │ ~120                    │ —                      │
+  │      │ Pidgin        │                         │                        │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 15   │ Egyptian      │ ~110                    │ (Standard Arabic       │
+  │      │ Arabic        │                         │ covers reading)        │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 16   │ Marathi       │ ~100                    │ —                      │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 17   │ Vietnamese    │ ~95                     │ —                      │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 18   │ Telugu        │ ~95                     │ —                      │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 19   │ Hausa         │ ~90                     │ —                      │
+  ├──────┼───────────────┼─────────────────────────┼────────────────────────┤
+  │ 20   │ Turkish       │ ~90                     │ —                      │
+  └──────┴───────────────┴─────────────────────────┴────────────────────────┘
+
+  Persian, Swahili, Tamil and Western Punjabi are each roughly 80–90 million,
+  just below this list.
+
+  What this means for the lexicons:
+  - With French, the lexicons will cover 5 of the 6 largest languages. Mandarin
+    is the only gap.
+  - Mandarin, Portuguese and Urdu are the largest languages with no lexicon.
+    translationCore doesn't bundle any of them as a gateway language, so they
+    would need app support first.
+  - Bengali (about 285 million) is the largest language that translationCore
+    already bundles but that has no lexicon.
+  - Several of these aren't usually gateway languages in Bible translation:
+    German, Japanese, Turkish and Nigerian Pidgin.
+
+  If you need sourced figures, for example for a funding or planning document, I
+  can look up the current Ethnologue numbers.
+
+✻ Sautéed for 8s · done Thursday 9:23 PM
+
+⏺ Background command "Run full French Hy-MT3 translation of both lexicons"
+  completed (exit code 0)
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+⏺ The French run finished at 22:33 with all 5,408 Greek and 8,674 Hebrew
+  entries. I'm running the automatic checks now.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Most of the flags are false alarms, since those words are also French. The
+  real problems are 4101 (Usage label came back as "Sens :"), 3606 (an extra
+  "Sens :" label) and 3027 (a dropped ×), and I'm checking for wider patterns
+  next. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Most of the run is clean, with two patterns that need a script: about 1,060
+  Greek glosses start with a capital "Je", and Hebrew mixes « » and straight
+  quotes. I'm running the Sonnet sample check on 50 Greek and 100 Hebrew entries
+  next to see what Gemma should redo. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The best sample results so far: Greek has no serious problems in 50 entries
+  and Hebrew has 1 in 100. I'm checking the minor problems next to see whether a
+  script can fix them. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The minor issues are only consistency matters, mostly names left in English
+  spelling and a few wrong words. I'm now having Gemma redo the three entries
+  flagged by verify.py and Sonnet's one serious error. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The Gemma redo is slow on long Hebrew entries, with 3027 alone around 2,000
+  characters, but it's still running in the background. Meanwhile I'm preparing
+  the script fixes to apply to out-fr once the redone entries are copied in. 
+  · summary
+
+  Made 1 scratchpad edit +46 (ctrl+o to expand)
+
+⏺ The fix script is ready. I'll run it, plus hand fixes for 6923 and 6657, as
+  soon as the Gemma redo of the 4 entries finishes.
+✻ Cooked for 12m 22s · done Thursday 10:46 PM
+
+⏺ Background command "Redo four flagged French Hebrew entries with Gemma"
+  completed (exit code 0)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 4 redone entries pass the checks: 3027 has every ×, 3606 and 4101 have the
+  right labels, and 4760 now reads "marquant". I'm copying them into out-fr,
+  then running the script and hand fixes.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ These are names, apart from one garbled entry, "Jearme complètement". I'm
+  looking at that one and searching for others like it.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Hy-MT3 drops "je" in front of vowels where French needs "j'", which a script
+  can safely fix for vowels. Words beginning with h differ, so I'm checking the
+  list of h-words to decide which take "je" and which take "j'". · summary
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ The French translation is finished, checked and fixed. It is in
+  temp/es-419_lexicons/out-fr/ and not packaged yet. It came out as the cleanest
+  language so far.
+
+  Sonnet sample check (about $0.39; Sonnet judged the raw Hy-MT3 output, before
+  any fixes)
+
+  ┌─────────────────────┬─────────────────────┬───────┬───────┐
+  │                     │       Serious       │ Minor │ Clean │
+  ├─────────────────────┼─────────────────────┼───────┼───────┤
+  │ Greek, 50 entries   │ 0                   │ 7     │ 43    │
+  ├─────────────────────┼─────────────────────┼───────┼───────┤
+  │ Hebrew, 100 entries │ 1 (4760, now fixed) │ 24    │ 76    │
+  └─────────────────────┴─────────────────────┴───────┴───────┘
+
+  For comparison, ar, fa, es-419, ru and hi had 1–6 serious problems per 100
+  Hebrew entries with the same model.
+
+  What was fixed
+  - Gemma redo (4 entries):
+    - 3027: a dropped ×;
+    - 3606 and 4101: wrong or extra labels;
+    - 4760: "conspicu", not a French word, is now "marquant".
+  - Script fixes:
+    - Glosses starting with a capital "Je" changed to lowercase, about 2,000
+      text fields.
+    - « » changed to straight quotes in about 4,980 fields. Strong's numbers now
+      read "H98", as in English and the other languages.
+    - "je" before a vowel changed to "j'": 164 places in 87 entries. Before h I
+      kept "je" where French does (je hais, je heurte) and used "j'" in
+      j'humilie and j'humecte.
+    - "un idole" changed to "une idole" in 6 fields.
+  - Hand fixes (7 entries):
+    - 6923: "prevent" is now devancer (it was empêcher);
+    - 6657: "siding" is now côté;
+    - 2528 and 3695: "jearme" is now j'arme;
+    - 1677, 2690 and 396: infinitives after "je" ("je renverser", "j'imputer")
+      are now proper verb forms.
+  - Already right from the prompt: "patrial" in all 85 entries (gentilé), 6208
+    "tush" (défense), and names of peoples such as Siméonite.
+  - verify.py: 15 flags remain, all false alarms:
+    - Greek length ratios;
+    - French words that are spelled the same as the English (impossible,
+      indulgence);
+    - "on" and "or", which are both French words.
+
+  Every changed file is backed up under backup/fr-*.
+
+  Known minor problems not fixed (seen in the sample, as in other languages)
+  - Some names keep their English spelling: Tryphaena, Pelaiah, Taberah,
+    Hazaiah.
+  - Some words are off: 4819 "je se produis", 2590 "épicerer", 4402 "plenitude"
+    without its accent, 355 "une chevreuil".
+
+  I can fix the four words by hand. The names would need a separate pass.
+
+  Packaging steps (I haven't started any of them)
+  1. Create tcResources/fr/lexicons/{ugl,uhl}/v0.1_Door43-Catalog/. This would
+     be the first French folder in translationCore.
+  2. Set up temp/fr_ugl and temp/fr_uhl repos with a manifest and README, like
+     the others. Someone has to create the DCS repos (test_org/fr_ugl,
+     test_org/fr_uhl) before you can push.
+  3. Commit the script changes in scripts/lexicons/ for French.
+
+  Before shipping French, it's worth checking how the app picks a gateway
+  language when the only French resource is a lexicon.
+
+  Should I package the French lexicons as v0.1 in translationCore, and set up
+  the fr_ugl and fr_uhl repos in temp/ with a manifest and README, without
+  committing?
+
+✻ Cogitated for 1m 39s · done Thursday 11:11 PM
+  ⎿  Referenced file ../../../../../../../private/tmp/claude-509/s/155427039489/
+     scratchpad/fix_fr.py
+  ⎿  Referenced file ../../scripts/lexicons/translate_lexicon.py
+
+∷ Compacted while idle, before the prompt cache expired · turn off with 
+  "idleCompaction": false in settings.json
+
+❯ yes, fix the four words and package fr as v0.1                                
+
+  Ran 5 shell commands · 2 failed (ctrl+o to expand)
+
+⏺ Applying the four word fixes now. One pattern needed JSON-escaped quotes;
+  retrying the remaining three.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Fixes applied and verify.py shows the same false-positive counts as before.
+  Next is packaging, so I'm reading the packaging script and an existing repo to
+  use as a model.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Bash(cd /Users/blm0/Development/Electron/translationCore; grep -n
+      "long_modern\|brief_modern" scripts/lexicons/translate_lexicon.py | head
+      -5; ls temp/es-419_lexicon…)
+  ⎿  241:    """read an English entry; brief_modern and long_modern (plain
+     modern English, Greek only) replace the
+     temp/es-419_lexicons/backup/fr-before-hand/ugl:
+     … +21 lines (ctrl+o to expand)
+  ⎿  (file diff unavailable for this command; 3 files changed)
+
+⏺ Packaging is done: both zips are built and the repo content is written. Now
+  I'm writing the manifest, README and .gitignore for fr_ugl and fr_uhl.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Last step is checking the zips against out-fr and the repos, and making sure
+  the manifests parse as YAML.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I fixed the four words and packaged French as v0.1. Nothing is committed yet.
+
+  The four fixes
+  - Greek 4819: "je se produis" is now "je me produis".
+  - Hebrew 2590: "épicerer" is now "épicer".
+  - Hebrew 4402: "plenitude" is now "plénitude", in both the brief and the long
+    gloss.
+  - Hebrew 355: "une chevreuil femelle" is now "une femelle de cerf". Chevreuil
+    is masculine, and the English is "female deer".
+
+  The old files are backed up in backup/fr-before-hand/. verify.py gives the
+  same results as before: 15 flags, all the known false alarms.
+
+  Packaging
+  - translationCore: I created
+    tcResources/fr/lexicons/ugl/v0.1_Door43-Catalog/contents.zip with 5,408
+    entries. The Hebrew folder uhl/v0.1_Door43-Catalog/ has contents.zip with
+    8,674 entries, plus the English index.json.
+  - Repo folders: temp/fr_ugl and temp/fr_uhl each have a manifest.yaml,
+    README.md, .gitignore and the content. I modeled them on the Persian repos.
+    The titles are "Lexique grec-français" and "Lexique hébreu-français". Each
+    README says how the lexicon was made, gives the Sonnet results, and says
+    that the English spellings of names were not fixed.
+  - Checks:
+    - Every entry is the same in the zip, out-fr/ and the repo folder (0
+      mismatches in either lexicon).
+    - Both manifests parse as YAML.
+
+  Not done yet
+  - temp/fr_ugl and temp/fr_uhl are plain folders, not git repos yet. Someone
+    also needs to create test_org/fr_ugl and test_org/fr_uhl on DCS before they
+    can be pushed.
+  - In translationCore, tcResources/fr/ is new and untracked. The French changes
+    to scripts/lexicons/translate_lexicon.py and verify.py aren't committed
+    either.
+  - I still haven't checked how the app picks a gateway language when French has
+    only lexicons and no Bible or other resources.
+
+  Should I make one translationCore commit with tcResources/fr and the two
+  script changes, and set up temp/fr_ugl and temp/fr_uhl as git repos, each with
+  a first commit and the test_org remote, without pushing anything?
+
+✻ Crunched for 1m 37s · done 5:00 AM
+
+❯ yes, commit and set up the fr repos                                           
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ French is committed in translationCore, and both French repos are set up.
+  Nothing is pushed.
+
+  - translationCore: commit d3c96a847 "Add French lexicons UGL v0.1 and UHL
+    v0.1" is on feature-mcleanb-translated-lexicons. It adds the
+    tcResources/fr/lexicons/{ugl,uhl}/v0.1_Door43-Catalog/ folders and the
+    French changes to translate_lexicon.py and verify.py. Nothing is left
+    uncommitted. The branch is now two commits ahead of origin: this one and the
+    es-419 Hebrew v0.2 commit.
+  - temp/fr_ugl: a new git repo on master with one commit, d37f9ce. It holds
+    5,411 files: 5,408 entries plus the manifest, README and .gitignore.
+  - temp/fr_uhl: a new git repo on master with one commit, 123021d. It holds
+    8,678 files: 8,674 entries, index.json, and the manifest, README and
+    .gitignore.
+
+  Each repo's origin remote points to https://git.door43.org/test_org/fr_ugl.git
+  or fr_uhl.git. Those DCS repos have to be created before you can push. Then
+  run git push -u origin master in each folder.
+
+  Still open:
+  - I haven't checked how the app picks a gateway language when French has only
+    lexicons.
+  - You haven't said yet whether to leave the pushed Hindi commit message as it
+    is.
+
+✻ Brewed for 19s · done 5:01 AM
+
+❯ queue up these languages: Portuguese , id, bn, German, and bn                 
+
+⏺ Queuing four languages: Portuguese, Indonesian (id), Bengali (bn) and German.
+  bn was listed twice, so I'll run it once. First I'll check which language
+  codes the app uses and how the translation script is set up.
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ French took about 2 hours 40 minutes for both lexicons, so four languages
+  should take roughly 10–11 hours. Before writing the prompts, I'm checking the
+  Bengali and Indonesian Bibles for name spellings, the existing id entry, and
+  how verify.py handles each script. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+⏺ I'm pulling the Bengali and Indonesian name spellings from the Bibles that
+  ship in tcResources, so the prompts use the same forms as the app.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The Bengali GLT only covers some NT books, but Luke is there, and Luke 1:5,
+  2:22 and 3:4 contain Judea, Moses, Jerusalem and Isaiah. Reading those.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bengali GLT ব্যবহার করে যিহূদিয়া, মোশি, যিরূশালেম, যিশাইয় ও ইস্রায়েল নিশ্চিত করেছি;
+  এরপর es-419 পর্তুগিজের মডেল হিসেবে প্রথম পুরুষের ক্রিয়া কীভাবে আসে, তা দেখছি। 
+  · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ I'm setting up the Portuguese entry as pt-br and queuing pt-br, id, bn and de
+  in that order; id already has a prompt but has never run. Adding the prompt
+  entries now. · summary
+
+⏺ Bash(python3 - <<'PYEOF'
+      p='scripts/lexicons/translate_lexicon.py'…)
+  ⎿  pt-br 3513
+     id 3285
+     bn 3474
+     … +14 lines (ctrl+o to expand)
+  ⎿  Updated ~/Development/Electron/translationCore/scripts/lexicons/transl
+     ate_lexicon.py +78 -3
+       61                 first_person='"I loose" -> "أَحُلُّ", "I am led ast
+           ray" -> "أُضَلُّ", "I put to death" -> "أُميتُ"',
+       62                 terms='"a primitive root" -> "جذر أصلي", "from"
+            -> "من", "compare" -> "قارن", "by implication" -> "ضمنًا", '
+       63                       '"figuratively" -> "مجازيًا", "literally" 
+           -> "حرفيًا", "properly" -> "بالمعنى الدقيق"'),
+       64 +    # names checked in tC's Bengali GLT (Luke 1:5, 2:22, 3:4, 
+          +4:27)                                                         
+       65 +    'bn': dict(name='Bengali (bn)', short='Bengali', meaning='
+          +অর্থ:', usage='ব্যবহার:', source='উৎস:',                        
+       66 +               bible='Bengali Bible (BSI / Indian Revised Vers
+          +ion)',                                                        
+       67 +               names='Jerusalem -> যিরূশালেম, Moses -> মোশি, Is
+          +aiah -> যিশাইয়, Judea -> যিহূদিয়া, Israel -> ইস্রায়েল',         
+       68 +               kjv='"discomfit" = পরাজিত করা, "base" = নীচ/তুচ্ছ
+          +, "report" = সুনাম, "wise" in "in any wise" = উপায়, '          
+       69 +                   '"let" = বাধা দেওয়া, "quick" = জীবিত, "meat
+          +" = খাদ্য, "conversation" = আচরণ, "prevent" = আগে যাওয়া, '     
+       70 +                   '"tush" = গজদাঁত',                          
+       71 +               grammar='"lit." -> "আক্ষরিক", "met." -> "রূপক", "
+          +pass:" -> "কর্মবাচ্য:", "mid:" -> "মধ্যবাচ্য:", '                 
+       72 +                       '"trans:" -> "সকর্মক:", "intrans:" -> "অ
+          +কর্মক:", "plur:" -> "বহুবচন:", "subst." -> "বিশেষ্য", '          
+       73 +                       '"acc." -> "কর্মকারক", "gen." -> "সম্বন্ধ"
+          +, "dat." -> "সম্প্রদান", "adv." -> "ক্রিয়াবিশেষণ", '             
+       74 +                       '"aor." -> "অনির্দিষ্ট অতীত", "neut." -> 
+          +"ক্লীবলিঙ্গ", "fut." -> "ভবিষ্যৎ". '                             
+       75 +                       '"pass:" always means the passive voice
+          +, never the verb "to pass"',                                  
+       76 +               first_person='"I loose" -> "খুলি", "I am led ast
+          +ray" -> "বিপথে চালিত হই", "I put to death" -> "হত্যা করি"',    
+       77 +               terms='"a primitive root" -> "মূল ধাতু", "from" -
+          +> "থেকে", "compare" -> "তুলনা করুন", '                          
+       78 +                     '"by implication" -> "অন্তর্নিহিত অর্থে", "f
+          +iguratively" -> "রূপকভাবে", "literally" -> "আক্ষরিকভাবে", '     
+       79 +                     '"properly" -> "মূলত", "patrial" (name of 
+          +the people of a place) -> "জাতিবাচক নাম". '                   
+       80 +                     'Translate Bible book names in references
+          + (e.g. "1 Chronicles 6:62" -> "1 বংশাবলি 6:62", '             
+       81 +                     '"2 Samuel" -> "2 শমূয়েল", "Joshua" -> "যি
+          +হোশূয়")',                                                      
+       82 +               extra='- Bengali verbs: for an English gloss st
+          +arting with "I" write only the verb in the first person presen
+          +t '                                                           
+       83 +                     '(e.g. "করি", "খুলি", "হই"); do not add "আ
+          +মি" and never use the verbal noun (-আ, -ওয়া). '               
+       84 +                     'Example: "I hate, love less" -> "ঘৃণা করি
+          +, কম ভালবাসি".\n'                                             
+       85 +                     '- Write Bengali in Bengali script with W
+          +estern digits (1, 2, 3) in references; do not transliterate En
+          +glish '                                                       
+       86 +                     'words into Bengali script when Bengali h
+          +as a word.\n'                                                 
+       87 +                     '- Use straight double quotes (") exactly
+          + where the English has them; never other quotation marks.'),  
+       88 +    'de': dict(name='German (de)', short='German', meaning='Be
+          +deutung:', usage='Gebrauch:', source='Herkunft:',             
+       89 +               bible='German Bible (Lutherbibel 2017)',       
+       90 +               names='Jerusalem -> Jerusalem, Moses -> Mose, I
+          +saiah -> Jesaja, Judea -> Judäa, Emmanuel -> Immanuel, '      
+       91 +                     'Joppa -> Joppe, Arabia -> Arabien',     
+       92 +               kjv='"discomfit" = in die Flucht schlagen, "bas
+          +e" = niedrig/verächtlich, "report" = guter Ruf, '             
+       93 +                   '"wise" in "in any wise" = Weise, "let" = h
+          +indern, "quick" = lebendig, "meat" = Speise, '                
+       94 +                   '"conversation" = Wandel, "prevent" = zuvor
+          +kommen, "tush" = Hauer',                                      
+       95 +               grammar='"lit." -> "wörtl.", "met." -> "übertr.
+          +", "pass:" -> "Pass.:", "mid:" -> "Med.:", "trans:" -> "trans.
+          +:", '                                                         
+       96 +                       '"intrans:" -> "intrans.:", "plur:" -> 
+          +"Pl.:", "subst." -> "Subst.", "acc." -> "Akk.", "gen." -> "Gen
+          +.", '                                                         
+       97 +                       '"dat." -> "Dat.", "adv." -> "Adv.", "a
+          +or." -> "Aor.", "neut." -> "Neutr.", "fut." -> "Fut.". '      
+       98 +                       '"pass:" always means the passive voice
+          +, never the verb "to pass"',                                  
+       99 +               first_person='"I loose" -> "ich löse", "I am le
+          +d astray" -> "ich werde irregeführt", "I put to death" -> "ich
+          + töte", '                                                     
+      100 +                            '"I love" -> "ich liebe"; keep "ic
+          +h", never use the infinitive',                                
+     … +66 lines (ctrl+o to expand)
+
+⏺ Next, verify.py and check_gemma.py need to support the three new languages.
+
+⏺ Bash(python3 - <<'PYEOF'
+      p='scripts/lexicons/verify.py'…)
+  ⎿  8:- labels Meaning/Usage/Source not converted to the target language
+     10:Writes the flagged ids to <work>/verify_report[-<lang>].json. Usage
+     : verify.py [--lang es-419|ar|fa|fr|hi|id|kn|ru] [--partial]
+     … +10 lines (ctrl+o to expand)
+  ⎿  Updated
+     ~/Development/Electron/translationCore/scripts/lexicons/verify.py +11
+     -5
+      20  EN_WORDS = set('the of and to in is that for it with as was on 
+          be by this which or from an are his he they not who'.split())
+      21  ID_WORDS = set('yang dan di dari ke untuk dengan ini itu atau a
+          dalah dalam tidak oleh pada sebagai juga seorang suatu akan'.sp
+          lit())
+      22  FR_WORDS = set('le la les de des du et un une en au aux par pou
+          r que qui dans est sur se ne pas son sa ses ou il'.split())
+      23 +PT_WORDS = set('o a os as de do da dos das e que em no na um um
+         +a por com para se ao não ou mais seu sua'.split())             
+      24 +DE_WORDS = set('der die das und ich zu den von mit sich des auf
+         + ist im dem nicht ein eine als auch es an werden aus er'.split(
+         +))                                                             
+      25  ES_WORDS = set('el la de y que en los las un una por con para d
+          el al se su lo como es no o más sus le'.split())
+      26  LABELS = {
+      27      'es-419': ('<i>Significado:</i>', '<i>Uso:</i>', '<i>Origen
+          :</i>'),
+     ...
+      32      'kn': ('<i>ಅರ್ಥ:</i>', '<i>ಬಳಕೆ:</i>', '<i>ಮೂಲ:</i>'),
+      33      'fr': ('<i>Sens :</i>', '<i>Emploi :</i>', '<i>Origine :</i
+          >'),
+      34      'hi': ('<i>अर्थ:</i>', '<i>प्रयोग:</i>', '<i>स्रोत:</i>'),
+      35 +    'bn': ('<i>অর্থ:</i>', '<i>ব্যবহার:</i>', '<i>উৎস:</i>'),    
+      36 +    'de': ('<i>Bedeutung:</i>', '<i>Gebrauch:</i>', '<i>Herkunf
+         +t:</i>'),                                                      
+      37 +    'pt-br': ('<i>Significado:</i>', '<i>Uso:</i>', '<i>Origem:
+         +</i>'),                                                        
+      38  }
+      39 +LATIN = ('es-419', 'id', 'fr', 'pt-br', 'de')  # Latin-script l
+         +anguages                                                       
+      40  EN_LABELS = ('<i>Meaning:</i>', '<i>Usage:</i>', '<i>Source:</i
+          >')
+      35 -SCRIPT = {'ar': r'[\u0600-\u06FF]', 'fa': r'[\u0600-\u06FF]', '
+         -ru': r'[\u0400-\u04FF]', 'kn': r'[\u0C80-\u0CFF]', 'hi': r'[\u0
+         -900-\u097F]'}                                                  
+      41 +SCRIPT = {'ar': r'[\u0600-\u06FF]', 'fa': r'[\u0600-\u06FF]', '
+         +ru': r'[\u0400-\u04FF]', 'kn': r'[\u0C80-\u0CFF]', 'hi': r'[\u0
+         +900-\u097F]', 'bn': r'[\u0980-\u09FF]'}                        
+      42 
+      43 
+      44  def mixed_words(text, lang):
+     ...
+      73 
+      74 
+      75  def words(text):
+      70 -    return re.findall(r'[a-záéíóúñüàâçèêëîïôûùÿœæ]+', re.sub(r'
+         -<[^>]+>', ' ', text.lower()))                                  
+      76 +    return re.findall(r'[a-záéíóúñüàâçèêëîïôûùÿœæãõäöß]+', re.s
+         +ub(r'<[^>]+>', ' ', text.lower()))                             
+      77 
+      78 
+      79  def check(lex, lang, partial):
+     ...
+       95          if out.get('long') == src.get('long') and len(src.get(
+           'long', '')) > 15:
+       96              report['same_as_english'].append(i)
+       97          text = out.get('long', '') + ' ' + out.get('brief', ''
+           )
+       92 -        if lang in ('es-419', 'id', 'fr'):  # Latin-script lan
+          -guages: compare common English and target-language words      
+       98 +        if lang in LATIN:  # Latin-script languages: compare c
+          +ommon English and target-language words                       
+       99              w = words(text)
+       94 -            en, es = sum(x in EN_WORDS for x in w), sum(x in {
+          -'es-419': ES_WORDS, 'id': ID_WORDS, 'fr': FR_WORDS}[lang] for 
+          -x in w)                                                       
+      100 +            en, es = sum(x in EN_WORDS for x in w), sum(x in {
+          +'es-419': ES_WORDS, 'id': ID_WORDS, 'fr': FR_WORDS, 'pt-br': P
+          +T_WORDS, 'de': DE_WORDS}[lang] for x in w)                    
+      101              english = en >= 3 and en > es
+      102          else:
+     … +9 lines (ctrl+o to expand)
+
+⏺ Bash(sed -i '' "s/Usage: verify.py \[--lang
+      es-419|ar|fa|fr|hi|id|kn|ru\]/Usage: verify.py [--lang
+      es-419|ar|bn|de|fa|fr|hi|id|kn|pt-br|ru]/" scripts/lexicons/verify…)
+  ⎿  19:NAMES = {'ar': 'Arabic', 'fa': 'Persian', 'es-419': 'Latin American
+      Spanish', 'ru': 'Russian', 'hi': 'Hindi', 'fr': 'French', 'pt-br': 'B
+     razilian Portuguese', 'id': 'Indonesian', 'bn': 'Bengali', 'de': 'Germ
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated
+     ~/Development/Electron/translationCore/scripts/lexicons/verify.py +1
+     -1
+       7  - entries that look untranslated (identical to English, or most
+          ly English words)
+       8  - labels Meaning/Usage/Source not converted to the target langu
+          age
+       9  - ar/fa/ru: words mixing Latin and the target script, Latin wor
+          ds not in the English, (fa) Arabic ي/ك
+      10 -Writes the flagged ids to <work>/verify_report[-<lang>].json. U
+         -sage: verify.py [--lang es-419|ar|fa|fr|hi|id|kn|ru] [--partial
+         -]                                                              
+      10 +Writes the flagged ids to <work>/verify_report[-<lang>].json. U
+         +sage: verify.py [--lang es-419|ar|bn|de|fa|fr|hi|id|kn|pt-br|ru
+         +] [--partial]                                                  
+      11  """
+      12  import json, os, re, sys
+      13  from translate_lexicon import load_entry, validate
+
+⏺ verify.py gives the same French results after the change, so I'm running a
+  short trial of 10 Greek and 10 Hebrew entries before the 10-hour queue. 
+  · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Trial output is mostly fine, but the bn and id prompts need tightening before
+  the long run, since the remaining problems (Chinese full stops in Hebrew,
+  untranslated quoted English, pronouns added to "I happen") can't be fixed by
+  script. Capitals and quote marks I'll fix by script afterwards, as I did for
+  French, then re-run those entries. · summary
+
+⏺ Bash(cd /Users/blm0/Development/Electron/translationCore && python3 -
+      <<'PYEOF'
+      p='scripts/lexicons/translate_lexicon.py'…)
+  ⎿  nama suku bangsa" (never "patronimik"). Translate Bible book names in
+     references (e.g. "1 Chronicles 6:62" -> "1 Tawarikh 6:62", "2 Samuel"
+     -> "2 Samuel", "Joshua" -> "Yosua").
+     … +14 lines (ctrl+o to expand)
+  ⎿  Updated ~/Development/Electron/translationCore/scripts/lexicons/transl
+     ate_lexicon.py +9 -2
+      84                       'Example: "I hate, love less" -> "ঘৃণা করি,
+           কম ভালবাসি".\n'
+      85                       '- Write Bengali in Bengali script with We
+          stern digits (1, 2, 3) in references; do not transliterate Engl
+          ish '
+      86                       'words into Bengali script when Bengali ha
+          s a word.\n'
+      87 -                     '- Use straight double quotes (") exactly 
+         -where the English has them; never other quotation marks.'),    
+      87 +                     '- Use straight double quotes (") exactly 
+         +where the English has them; never other quotation marks.\n'    
+      88 +                     '- Never use Chinese punctuation such as  
+         +。 or ，; end sentences with "।" or keep the English punctuatio
+         +n.\n'                                                          
+      89 +                     '- Translate every English word, including
+         + archaic KJV words (e.g. "axletree" -> "অক্ষদণ্ড"); never write '
+      90 +                     'an English word in Bengali letters.'),   
+      91      'de': dict(name='German (de)', short='German', meaning='Bed
+          eutung:', usage='Gebrauch:', source='Herkunft:',
+      92                 bible='German Bible (Lutherbibel 2017)',
+      93                 names='Jerusalem -> Jerusalem, Moses -> Mose, Is
+          aiah -> Jesaja, Judea -> Judäa, Emmanuel -> Immanuel, '
+     ...
+      192                       'Translate Bible book names in references
+            (e.g. "1 Chronicles 6:62" -> "1 Tawarikh 6:62", "2 Samuel" ->
+            "2 Samuel", '
+      193                       '"Joshua" -> "Yosua")',
+      194                 extra='- Start glosses with a lowercase letter,
+            as the English does, except proper names.\n'
+      192 -                     '- Use straight double quotes (") exactly
+          - where the English has them; never other quotation marks.'),  
+      195 +                     '- Use straight double quotes (") exactly
+          + where the English has them; never other quotation marks.\n'  
+      196 +                     '- Translate English words inside quotati
+          +on marks too (e.g. "to \\"project\\" (oneself)" -> '          
+      197 +                     '"\\"menonjolkan\\" (diri)"); never leave
+          + them in English.\n'                                          
+      198 +                     '- Write names of peoples and clans in th
+          +eir Indonesian form (e.g. "Arkite" -> "orang Arki", '         
+      199 +                     '"Ammonite" -> "orang Amon"), not the Eng
+          +lish spelling.'),                                             
+      200      'kn': dict(name='Kannada (kn)', short='Kannada', meaning='
+           ಅರ್ಥ:', usage='ಬಳಕೆ:', source='ಮೂಲ:',
+      201                 bible='Kannada Bible (BSI)',
+      202                 names='Jerusalem -> ಯೆರೂಸಲೇಮ್, Moses -> ಮೋಶೆ, Jopp
+           a -> ಯೊಪ್ಪ',
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The Indonesian fixes worked, so peoples' names and quoted words now come out
+  translated. Bengali still has 。 in 5 of 15 entries, which I'll swap for "।"
+  by script after the run, and I'm checking those entries now. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The rest of the Bengali output looks right, and replacing 。 with "।" is a
+  safe mechanical fix. Starting the full queue in the background: pt-br, id, bn,
+  de, in that order, both lexicons each.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The queue is running in the background. It started at about 05:15: pt-br
+  first, then id, bn and de, Greek then Hebrew for each. bn was in your list
+  twice, so it runs once.
+
+  Timing: pt-br Greek is showing about 40 minutes so far. French took about 2 h
+  40 min for both lexicons, so the four languages should take roughly 8–11
+  hours. The Hebrew entries are longer and slower. The log is
+  temp/es-419_lexicons/run_hymt_queue.log.
+
+  Setup before the run
+  - Prompts: I added pt-br, bn and de prompts to translate_lexicon.py. The id
+    prompt already existed and I updated it. All four include the fixes from the
+    French run: "patrial", "prevent", "tush", straight quotes, and names of
+    peoples.
+  - Bengali names were checked in the Bengali GLT that ships in tcResources
+    (Luke 1:5, 2:22, 3:4, 4:27): যিরূশালেম, মোশি, যিশাইয়, যিহূদিয়া, ইস্রায়েল.
+  - Checking scripts: verify.py and check_gemma.py now handle all four
+    languages. French gives the same verify.py results as before the change.
+  - Trial: I ran 20 entries per language first. Indonesian left quoted English
+    words untranslated, so I tightened that prompt and re-ran it; it came out
+    clean. I tightened the Bengali prompt too, but the 。 problem below
+    remained.
+
+  To fix by script after the run (found in the trial)
+  - pt-br: glosses start with a capital letter.
+  - de: German „ “ quotes appear instead of straight quotes.
+  - bn: Chinese full stops (。) appear in about a third of Hebrew entries, even
+    with a rule against them. I'll replace them with "।".
+  - id and bn: "I happen" (ugl 4819) sometimes gets a pronoun.
+  - pt-br and de: small word errors in 355 ("cabra" for doe, "eine Reh"). I'll
+    look for these in the Sonnet check.
+
+  After each language finishes I'll run verify.py, the script fixes, the Sonnet
+  sample check (about $0.40 per language) and the Gemma redos, and then show you
+  the results before packaging anything.
+
+  One assumption to check: I used pt-br (Brazilian Portuguese) for Portuguese,
+  with Almeida Revista e Atualizada spellings, because pt-br is the Door43
+  gateway language. If you meant European Portuguese (pt-PT), tell me before the
+  pt-br Greek run finishes, in about 40 minutes.
+
+✻ Churned for 10m 4s · done 5:12 AM
+
+⏺ Background command "Run full Hy-MT3 translation for pt-br, id, bn, de"
+  completed (exit code 0)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All four languages finished at 17:00, about 11 hours 50 minutes in total. Each
+  has 5,408 Greek and 8,674 Hebrew entries. Next I'm copying them to the
+  working folders and running verify.py.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Most flags turned out to be false alarms from length ratios on short Greek
+  glosses; I'm now checking the real candidates: 3027 (×), bn structure,
+  Latin-letter flags, and the mostly-English and label flags. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The Bengali flags are real: some Usage lists are still in English, a few tags
+  are broken, one name is untranslated, and some words mix scripts. The German
+  flags are false alarms, since "in", "an" and "was" are on the English word
+  list, so I'm counting the fixable script problems per language next. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Two more pronoun problems turned up: 1,696 Indonesian briefs start with "Aku"
+  and 371 Brazilian Portuguese ones with "Eu". I'll strip those pronouns and
+  lowercase the following word, and for German only "Ich" gets lowercased since
+  the other capitals are nouns. · summary
+
+  Made 1 scratchpad edit +77, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Removing the pronoun at the start of each gloss worked, but more remain inside
+  the glosses: 595 Indonesian entries still have "aku" and 418 Portuguese ones
+  have "eu". Looking at where they occur:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I'm stripping the Greek-gloss pronouns and lowercasing capitals only in
+  entries whose English has no other capitalized word, so names stay intact. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+⏺ Pronouns are now down to 9 Indonesian and 7 Portuguese Greek entries, and the
+  capitals after "fig.:" are fixed. Re-running verify.py and building the Gemma
+  redo lists:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ German 1701 and 2166 mistranslate the Usage label as "Bedeutung"; I'll fix
+  those by hand, then work on the Bengali redo list. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Next is the Sonnet sample check. I'm looking up exactly how I ran it for
+  French.
+
+  Ran 1 shell command, searched memories (ctrl+o to expand)
+
+⏺ For French I had Sonnet judge the raw Hy-MT3 output, so this time I'll rerun
+  the check on the script-fixed output we'd actually ship, using the same seed-1
+  samples (about $1.60). · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Some checks failed. Looking at why:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The checks failed with HTTP 402 because the OpenRouter credit ran out after
+  about $1.43, so 122 of 600 didn't run. I'll count the serious and minor
+  problems among the checks that completed. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Sonnet flagged 17 serious problems across the four languages, and I'm adding
+  them, along with 66 Bengali entries from verify.py, to the Gemma redo lists
+  before running Gemma on the remote server. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The translate script skips entries that already exist, so the redo script
+  backs each file up, deletes it, and lets Gemma rewrite it. 84 entries in all.
+  Running it in the background:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All four languages are translated: pt-br, id, bn and de, 5,408 Greek and 8,674
+  Hebrew entries each. The queue ran from 05:11 to 17:00. Gemma is now redoing
+  84 flagged entries in the background. Nothing is packaged or committed.
+
+  Sonnet sample check (script-fixed output; 50 Greek and 100 Hebrew per
+  language)
+
+  ┌───────┬─────────────────────┬─────────────────────┬────────────────────┐
+  │       │  Greek serious /    │  Hebrew serious /   │ Hebrew checks not  │
+  │       │        minor        │        minor        │        run         │
+  ├───────┼─────────────────────┼─────────────────────┼────────────────────┤
+  │ pt-br │ 0 / 6               │ 3 / 29              │ 18                 │
+  ├───────┼─────────────────────┼─────────────────────┼────────────────────┤
+  │ id    │ 0 / 10              │ 2 / 28              │ 24                 │
+  ├───────┼─────────────────────┼─────────────────────┼────────────────────┤
+  │ bn    │ 2 / 16              │ 6 / 18              │ 29                 │
+  ├───────┼─────────────────────┼─────────────────────┼────────────────────┤
+  │ de    │ 2 / 10              │ 0 / 19              │ 26                 │
+  └───────┴─────────────────────┴─────────────────────┴────────────────────┘
+
+  OpenRouter credit ran out. After about $1.43, 122 of the 600 checks failed
+  with HTTP 402 (Payment Required), mostly Hebrew. To finish the Hebrew samples,
+  add credit and I'll re-run the missing checks for about $0.30.
+
+  Bengali is the weakest.
+  - Sonnet found wrong word senses: "advent" became অবতার (Hindu avatar), "fig"
+    became অশ্বত্থ (peepal tree), "tassel" became a rain shower.
+  - verify.py flagged 46 Hebrew entries with KJV Usage lists left in English.
+  - Chinese full stops (。) appeared in 1,348 entries.
+
+  Script fixes so far, with backups under backup/<lang>-before-script/:
+  - pt-br: removed the subject pronoun "eu" in about 1,550 places and lowercased
+    glosses that started with a capital.
+  - id: removed "aku" in about 4,200 places, even though the prompt said not to
+    use it.
+  - de: changed „ “ quotes to straight quotes in 6,673 entries and lowercased
+    "Ich" at the start of glosses (575 places). The German nouns keep their
+    capitals.
+  - bn: replaced 。 with "।".
+
+  verify.py now shows no real problems for pt-br, id and de apart from 3027 (a
+  dropped ×), which Gemma is redoing.
+
+  Hand fixes: in German 1701 and 2166 the Usage label had been translated as
+  "Bedeutung" (Meaning); I changed it to "Gebrauch".
+
+  Gemma redo (84 entries, backups in backup/<lang>-before-gemma/):
+  - 3027 in all four languages;
+  - the 17 entries Sonnet marked serious;
+  - 66 more Bengali entries that verify.py flagged.
+
+  When it finishes I'll run the script fixes again on the redone entries and
+  re-run verify.py. Then I'll show you the results before setting up repos or
+  packaging anything.
+
+✻ Baked for 4m 58s · done 5:05 PM
+
+❯ I added OpenRouter credit, re-run the missing Sonnet checks                   
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The check script skips entries that already have a result, so the re-run only
+  redoes the 122 failures. Bengali–Hebrew is still being redone by Gemma (about
+  2 hours left), so I'm running the other seven sets now and will check bn uhl
+  once Gemma finishes. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Nothing needed fixing in the redone pt-br and id entries. The de redo hasn't
+  started (it runs after bn), so the de files are complete. Re-running the
+  failed checks for the seven sets:
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ The missing checks have run for seven of the eight sets, and all of them
+  completed. Bengali Hebrew is still waiting on the Gemma redo, which has about
+  1 hour 45 minutes left.
+
+  Complete Sonnet results (50 Greek and 100 Hebrew entries per language)
+
+  ┌──────────────────┬────────────────────┬────────────────────────────────┐
+  │                  │  Greek serious /   │     Hebrew serious / minor     │
+  │                  │       minor        │                                │
+  ├──────────────────┼────────────────────┼────────────────────────────────┤
+  │ pt-br            │ 0 / 6              │ 3 / 37                         │
+  ├──────────────────┼────────────────────┼────────────────────────────────┤
+  │ id               │ 0 / 10             │ 5 / 33                         │
+  ├──────────────────┼────────────────────┼────────────────────────────────┤
+  │ bn               │ 2 / 16             │ waiting (the partial run had 6 │
+  │                  │                    │  / 18)                         │
+  ├──────────────────┼────────────────────┼────────────────────────────────┤
+  │ de               │ 2 / 11             │ 1 / 26                         │
+  ├──────────────────┼────────────────────┼────────────────────────────────┤
+  │ fr, for          │ 0 / 7              │ 1 / 24                         │
+  │ comparison       │                    │                                │
+  └──────────────────┴────────────────────┴────────────────────────────────┘
+
+  New serious problems from the re-run
+  - id 1434: "tassel" became "rongga" (cavity).
+  - id 4345: "grate" became "tungku pemanggangan" (roasting oven).
+  - id 2904 and de 2904: "pitch over or reel" came out garbled in both
+    languages.
+
+  Serious problems found in the first run (already in the Gemma redo)
+  - pt-br: 8304, 831 and 68. Of these, 8304 "Jah has prevailed" became "Já
+    prevaleceu" ("already prevailed").
+  - id: 5271 and 8362.
+  - bn: 3952 and 1709, where "advent" became অবতার and "inhale" became "I
+    pledge".
+  - de: 4819 and 276. These run later in the queue.
+
+  Next steps
+  - I added de 2904 to the German redo list. The running job hasn't reached
+    German yet, so it will pick it up.
+  - The three new Indonesian entries are queued in redo2_id_uhl.txt for a short
+    Gemma run after the current job.
+  - When Gemma finishes, I'll run the bn uhl checks and then have Sonnet
+    re-check the redone entries. The serious results in the table still describe
+    the versions before the redo; nothing has checked the redone entries yet.
+
+  Cost: the check script only reports a running total across all stored results,
+  so I can't give the exact cost of this re-run. By request count it should be
+  about $0.35–0.40.
+
+✻ Sautéed for 1m 17s · done 6:01 PM
+
+❯ how much longer for the bn redo                                               
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The Bengali Hebrew redo should take about 1 hour 40 minutes more, finishing
+  around 19:40.
+
+  - It started at 17:43. Two of its 14 batches are done, and each batch is
+    taking about 8 minutes.
+  - Bengali with Gemma's thinking is slow. The Greek Bengali redo (7 entries)
+    took 4 minutes, but these Hebrew entries are longer and more of them have
+    long KJV Usage lists.
+  - After it, the German redo runs: 4 entries, about 10 minutes. Then I'll start
+    the three Indonesian entries.
+
+  All the redos should be done around 20:00. Then I'll run the Bengali Hebrew
+  Sonnet check and re-check the redone entries.
+
+✻ Sautéed for 9s · done 6:03 PM
+
+❯ meanwhile set up the pt-br, id and de repos                                   
+
+⏺ Setting up the repo folders now. Their content can only be written by
+  package_lexicon.py once the redos are done, because that same step also builds
+  the tcResources zips. So for now I'm writing each manifest.yaml, README.md
+  and .gitignore. First, a check of the finished pt-br and id redos and the fix
+  counts the READMEs need:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The pt-br and id redos fixed the problems Sonnet reported, and verify.py is
+  clean apart from known false alarms. I'm now hand-fixing two new pt-br errors:
+  "de la raiz" in 68 (Spanish), and the name "Seraja" in 8304 where the Usage
+  line says "Seraías". · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Now writing the six repo folders:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Fixing two grammar slips: "a Indonesian" and "there were 1 serious".
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I've set up the repo folders for pt-br, id and de, with one Greek and one
+  Hebrew folder each: temp/pt-br_ugl, temp/pt-br_uhl, temp/id_ugl, temp/id_uhl,
+  temp/de_ugl and temp/de_uhl. Each has a manifest.yaml, README.md and
+  .gitignore, modeled on fr and fa. All six manifests parse as YAML. They have
+  no content folders yet and aren't git repos yet.
+
+  Titles
+  - pt-br: Léxico grego-português and Léxico hebraico-português, language
+    "Português (Brasil)"
+  - id: Leksikon Yunani-Indonesia and Leksikon Ibrani-Indonesia
+  - de: Griechisch-deutsches Lexikon and Hebräisch-deutsches Lexikon
+
+  What the READMEs cover: how each lexicon was made, the script fixes, the Gemma
+  redos, any hand fixes, and the Sonnet sample result. The Sonnet result is
+  labeled as measured after the script fixes and before the Gemma redo.
+
+  What's still missing
+  - Content: I left out the ugl/v0/content and uhl/v0/content folders.
+    package_lexicon.py writes them, and it also builds the tcResources zips, so
+    it should run once the redos are done.
+  - Pending redos: the id and de READMEs already count the redos that haven't
+    run yet: de 276, 4819, 2904 and 3027, and id 1434, 2904 and 4345. If any of
+    them fails validation, I'll correct the READMEs.
+  - Git setup: none of the folders is a git repo yet. I'll make them repos with
+    the test_org remote when you approve packaging, as with French.
+
+  Two more hand fixes in pt-br (backups are in backup/pt-br-before-hand/):
+  - 68: the Gemma redo had written "de la raiz", which is Spanish. It's now "da
+    raiz".
+  - 8304: the brief and meaning said "Seraja", but the entry's own Usage line
+    gives the Almeida spelling "Seraías". Both now say "Seraías".
+
+  The pt-br and id redos that have finished are good. "mercado", "de funda" and
+  "Jah prevaleceu" are now right, and verify.py shows only the known false
+  alarms. The Bengali Hebrew redo is still running and should finish around
+  19:40.
+✻ Cogitated for 1m 21s · done 6:12 PM
+
+❯ what is going on                                                              
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+⏺ The Bengali Hebrew redo has stopped making progress. I'm reading its batch log
+  to find out why.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Gemma is stalling on the Bengali entries, with up to 17,000 characters of
+  reasoning per batch and timeouts on the last few, so I'm stopping the job
+  (finished entries are kept). I'll redo the 42 remaining Bengali entries one at
+  a time without thinking, then run the German and Indonesian redos with
+  thinking. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Background command "Run Gemma redo of flagged entries" failed with exit code
+  144
+
+⏺ That failure notice is from the job I just stopped, so it was expected. The
+  server may still be finishing the abandoned requests, which could slow the new
+  run a little at first. Starting the new run:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ The Bengali Hebrew redo had stalled, so I stopped it and restarted it a
+  different way. It's running again now.
+
+  What went wrong: Gemma was spending up to 27 minutes thinking on each request
+  of five Bengali entries. With four requests sharing the server, several hit
+  the 30-minute timeout and kept retrying. No entry had finished since 18:27. 25
+  of the 67 were done; 42 were left.
+
+  What I changed: I stopped that job and started a new one in the background:
+  - The 42 remaining Bengali entries now run one at a time without Gemma's
+    thinking step. Most of them only need English words in the Usage lists
+    translated.
+  - Then the German redos (276, 4819, 2904, 3027) and the Indonesian ones (1434,
+    2904, 4345), with thinking, one entry at a time.
+
+  The finished entries and all backups are unchanged.
+
+  Timing: two Bengali entries are done so far, at about 35–45 seconds each. The
+  run started slowly because the server was still busy with the requests from
+  the stopped job. It should speed up, and the whole run should finish in
+  roughly 30–40 minutes.
+
+  Then: I'll run the script fixes and verify.py again, run the Bengali Hebrew
+  Sonnet sample, and have Sonnet re-check the redone entries. I'll also check
+  whether the 42 Bengali entries done without thinking are as good as the ones
+  done with it.
+
+✻ Cooked for 2m 33s · done 7:02 PM
+
+❯ how much longer                                                               
+
+  Listed 1 directory, ran 1 shell command (ctrl+o to expand)
+
+⏺ The redo queue should be done in about 10–15 minutes, around 19:40.
+
+  - Done: the Bengali Hebrew redo finished in 13 minutes, and the German Greek
+    redo is done.
+  - Running now: German Hebrew, which is half done (about 4 minutes left).
+  - Last: the three Indonesian entries, about 5–10 minutes.
+
+  One catch: 11 of the 42 Bengali entries failed validation three times without
+  Gemma's thinking, so they're still missing from out-bn. They are 539, 4332,
+  4648, 4732, 5177, 6238, 6471, 6973, 6974, 7239 and one more. When the queue
+  finishes, I'll redo those 11 with thinking, one at a time, which should take
+  roughly 20–40 minutes. If any still fails, I'll put back the backed-up Hy-MT3
+  version and note it.
+
+✻ Churned for 19s · done 7:26 PM
+
+❯ what AI models were used for lexicon translation                              
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Every lexicon now in translationCore was translated with the same two local
+  models. Sonnet only checked quality and did no translating. The manifests of
+  all shipped lexicons (ar, fa, es-419, ru, hi, fr) say the same.
+
+  Models that translated
+  - Hy-MT3 30B-A3B (hy-mt3-30b-a3b) did the main translation of every entry,
+    with thinking on and temperature 0.2. It ran in LM Studio on the remote
+    machine (192.168.142.88). It was used for ar, fa, es-419, ru, hi and fr, and
+    for the new pt-br, id, bn and de.
+  - Gemma 4 31B QAT (google/gemma-4-31b-qat) redid only the entries that the
+    automatic checks flagged or that Sonnet marked serious. That's a few to
+    about 100 per lexicon, on the same server, normally with thinking. The
+    exception is the 42 Bengali Hebrew entries tonight, which ran without
+    thinking.
+
+  Models that only checked
+  - Claude Sonnet 5.5, through OpenRouter, judged random samples (50 Greek and
+    100 Hebrew entries per language). It changed no text, and its verdicts
+    decided which entries Gemma redid.
+
+  Earlier versions, now replaced
+  - Qwen 3.8 27B (qwen/qwen3.8-27b) made fa Greek v0.1 and v0.2 and fa Hebrew
+    v0.1. Version 0.3 replaced them (Hebrew v0.2), as the fa READMEs say. It is
+    still the translation script's default model.
+  - Qwen 4 35B-A3B was tried for Arabic (the out-ar-qwen4 folder). The shipped
+    Arabic credits Hy-MT3 and Gemma.
+
+  I haven't checked which models made the earliest versions of the other
+  languages.
+
+  Fixes not done by a model run
+  I (Claude Opus 5.5, in this session) wrote the scripted corrections and made
+  the hand fixes. Examples are lowercasing, removing pronouns, quote marks,
+  elision, and single-word fixes like "colmillo" or "plénitude".
+
+✻ Cogitated for 20s · done 7:33 PM
+
+⏺ Background command "Finish Gemma redos for bn, de and id" completed (exit code
+  0)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The German and Indonesian redos are done, with no missing entries. Before
+  retrying the 11 Bengali entries, I'm checking why they failed:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Without thinking, Gemma wrote broken JSON for these entries, most likely
+  unescaped quotation marks. Retrying the 11 with thinking, one at a time:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ While Bengali runs, I'm applying the script fixes to the German and Indonesian
+  redos and re-running verify.py:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The German and Indonesian redos are clean, and verify.py shows only the known
+  false alarms. Next I'm having Sonnet re-check the 15 redone entries. · summary
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+⏺ The script broke on a zsh word-splitting quirk; fixing the loop and running it
+  again:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The redo did its job for pt-br, id and de. None of the 15 redone entries has a
+  serious problem now, and 8 have no problem at all.
+
+  Sonnet re-check of the redone entries
+
+  ┌──────────────────┬───────┬───────┬─────────┐
+  │                  │ Clean │ Minor │ Serious │
+  ├──────────────────┼───────┼───────┼─────────┤
+  │ pt-br Hebrew (4) │ 3     │ 1     │ 0       │
+  ├──────────────────┼───────┼───────┼─────────┤
+  │ id Hebrew (6)    │ 3     │ 3     │ 0       │
+  ├──────────────────┼───────┼───────┼─────────┤
+  │ de Greek (2)     │ 1     │ 1     │ 0       │
+  ├──────────────────┼───────┼───────┼─────────┤
+  │ de Hebrew (2)    │ 1     │ 1     │ 0       │
+  └──────────────────┴───────┴───────┴─────────┘
+
+  The minor ones are single word choices, not errors in meaning. Examples: 4819
+  "ich trete auf" for "occur", 2904 "über stürzen" for "pitch over", 8362
+  "memindahkan" for "transplant", and a few items in the long 3027 Usage lists.
+
+  Status
+  - pt-br, id and de have their translation finished. The script fixes have been
+    applied to the redone entries, and verify.py shows only the known false
+    alarms. These three are ready to package once you approve.
+  - bn: the 11 Hebrew entries that failed without thinking are being redone with
+    thinking, one at a time. When they're done, I'll run the Bengali script
+    fixes, verify.py, the Bengali Hebrew Sonnet sample, and a Sonnet check of
+    all redone Bengali entries.
+
+✻ Sautéed for 1m 13s · done 7:37 PM
+
+❯ package pt-br, id and de as v0.1                                              
+
+⏺ Bash(cd /Users/blm0/Development/Electron/translationCore && for l in pt-br id
+      de; do python3 scripts/lexicons/package_lexicon.py --lang $l; done 2>&1 |
+      sed 's#/Users…)
+  ⎿  pt-br ugl: 5408 entries -> tcResources/pt-br/lexicons/ugl/v0.1_Door43-
+     Catalog/contents.zip (948,265 bytes), temp/pt-br_ugl/ugl/v0/content
+     pt-br uhl: 8674 entries -> tcResources/pt-br/lexicons/uhl/v0.1_Door43-
+     … +9 lines (ctrl+o to expand)
+  ⎿  (file diff unavailable for this command; 9 files changed)
+
+⏺ All six zips are built. Checking them against out-* and the repo folders:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ pt-br, id and de are packaged as v0.1. Nothing is committed yet.
+
+  translationCore
+
+  ┌───────┬───────────────────────┬────────────────────────┐
+  │       │         Greek         │         Hebrew         │
+  ├───────┼───────────────────────┼────────────────────────┤
+  │ pt-br │ 5,408 entries, 948 KB │ 8,674 entries, 2.27 MB │
+  ├───────┼───────────────────────┼────────────────────────┤
+  │ id    │ 5,408 entries, 953 KB │ 8,674 entries, 2.26 MB │
+  ├───────┼───────────────────────┼────────────────────────┤
+  │ de    │ 5,408 entries, 967 KB │ 8,674 entries, 2.33 MB │
+  └───────┴───────────────────────┴────────────────────────┘
+
+  - The zips are in
+    tcResources/<lang>/lexicons/{ugl,uhl}/v0.1_Door43-Catalog/contents.zip. Each
+    Hebrew folder also has the English index.json.
+  - tcResources/pt-br/ and tcResources/de/ are new folders. tcResources/id/
+    already had Bibles, and now has lexicons/ too.
+
+  DCS repo folders: the content is now written to temp/{pt-br,id,de}_{ugl,uhl},
+  next to the manifest and README from earlier. The id and de READMEs had
+  counted the pending redos in advance, and every one of them succeeded, so the
+  READMEs are accurate.
+
+  Check: every entry matches between the zip, out-<lang>/ and the repo folder (0
+  mismatches in all six lexicons).
+
+  Not done yet
+  - Commits: the new tcResources folders are uncommitted, and so are the pt-br,
+    bn and de changes to translate_lexicon.py and verify.py.
+  - Repos: the six repo folders aren't git repos yet. Someone has to create
+    test_org/pt-br_ugl, pt-br_uhl, id_ugl, id_uhl, de_ugl and de_uhl on DCS
+    before they can be pushed.
+  - Bengali: the retry of the 11 Hebrew entries is still running. Bengali will
+    be packaged separately once it's checked.
+  - App behavior (unchecked): I haven't checked whether the app finds lexicons
+    under the folder name pt-br, or how it picks a gateway language that has
+    only lexicons. This is the same open question as for French.
+
+  Should I make one translationCore commit for each of the three languages, and
+  make the six repo folders git repos, each with a first commit and the test_org
+  remote, without pushing anything?
+✻ Worked for 36s · done 8:02 PM
+
+❯ yes, commit each and set up the repos                                         
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ The three languages are committed in translationCore and the six repos are set
+  up. Nothing is pushed.
+
+  translationCore (branch feature-mcleanb-translated-lexicons)
+  - 2b3355d70 Add Portuguese, Indonesian, Bengali and German to lexicon scripts.
+    I committed the changes to translate_lexicon.py and verify.py separately,
+    because they cover all four new languages, Bengali included.
+  - ab6712146 Add Brazilian Portuguese lexicons UGL v0.1 and UHL v0.1
+  - ac99e7e4c Add Indonesian lexicons UGL v0.1 and UHL v0.1
+  - effab0d44 Add German lexicons UGL v0.1 and UHL v0.1
+
+  The branch is now six commits ahead of origin: the es-419 Hebrew v0.2 commit,
+  French, and these four.
+
+  DCS repos (each on master with one commit)
+
+  ┌────────────────┬─────────┬───────┐
+  │      Repo      │ Commit  │ Files │
+  ├────────────────┼─────────┼───────┤
+  │ temp/pt-br_ugl │ 71f4db1 │ 5,411 │
+  ├────────────────┼─────────┼───────┤
+  │ temp/pt-br_uhl │ 2e2c7ab │ 8,678 │
+  ├────────────────┼─────────┼───────┤
+  │ temp/id_ugl    │ d0a9e0a │ 5,411 │
+  ├────────────────┼─────────┼───────┤
+  │ temp/id_uhl    │ ac48f54 │ 8,678 │
+  ├────────────────┼─────────┼───────┤
+  │ temp/de_ugl    │ 7933a50 │ 5,411 │
+  ├────────────────┼─────────┼───────┤
+  │ temp/de_uhl    │ c0fca55 │ 8,678 │
+  └────────────────┴─────────┴───────┘
+
+  Each repo's origin points to https://git.door43.org/test_org/<name>.git.
+  Someone has to create those six repos on DCS, plus fr_ugl and fr_uhl. Then run
+  git push -u origin master in each folder.
+
+  Bengali: 9 of the 11 retries are done, and the last two should take about 6
+  minutes. Then I'll run the script fixes, verify.py and the Sonnet checks, and
+  show you the Bengali results.
+
+✻ Crunched for 39s · done 8:03 PM
+
+⏺ Background command "Retry 11 Bengali entries with thinking" completed (exit
+  code 0)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 8,674 Bengali Hebrew entries are present. verify.py is clean except for 7
+  label flags, which are new, and a few Latin-letter flags. Looking at those:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Gemma left section labels in English (Meaning:, Usage:, Source:) in 7 entries
+  and a few English words remain in entries 6202, 5307, 68 and 3378. I'm
+  checking their context before fixing them by hand. · summary
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ verify.py now passes for Bengali, apart from 60 Latin-letter transliterations
+  copied from the English source. Next I'm running the rest of the Bengali
+  sample and a Sonnet check of the 74 redone entries, at about $0.35. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Sonnet flagged 7 serious problems among the 67 redone Hebrew entries,
+  including Jonah rendered as a female body part and "fig" as peepal; I'm
+  checking whether these same mistakes recur across the rest of the Bengali
+  lexicon before fixing anything. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Five earlier entries (8384, 2781, 68, 1434, 822) are already fixed, and seven
+  serious problems remain. I'm now checking the entries with Arabic, Chinese or
+  Cyrillic characters, plus those using উপপত্নী and সুনাম, against the English. 
+  · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ 189 and 4487 use সুনাম for "report" in the sense of news too, so they get
+  "সংবাদ" as well. Applying all the fixes, with backups:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Two entries have a corrupted character in "ব্যুৎপন্ন" (derived). Fixing both:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ A last scan of Bengali for Devanagari (Hindi) letters, which a model can
+  easily mix into Bengali:
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+⏺ Almost every entry matched, but that's my mistake. The "।" (danda) that
+  Bengali uses is in the Devanagari Unicode block. Running the scan again
+  without it:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ The Bengali text is clean now, with no stray foreign script, and verify.py
+  shows only transliterations from the English. I'm checking whether the Hindi
+  lexicon has the same "report" mistake, since the prompt has सुनाम there too. 
+  · summary
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Bengali is finished and checked. It has more problems than the other
+  languages, so you should decide how to treat it before I package it.
+
+  Sonnet sample (before the Gemma redo)
+
+  ┌─────────────────────┬─────────┬───────┐
+  │                     │ Serious │ Minor │
+  ├─────────────────────┼─────────┼───────┤
+  │ Greek, 50 entries   │ 2       │ 16    │
+  ├─────────────────────┼─────────┼───────┤
+  │ Hebrew, 100 entries │ 7       │ 29    │
+  └─────────────────────┴─────────┴───────┘
+
+  For comparison, pt-br, id and de had 0–5 serious problems in 100 Hebrew
+  entries, and fr had 1.
+
+  Gemma redo: Gemma redid 74 entries: 7 Greek and 67 Hebrew. Sonnet then checked
+  all of them.
+  - Greek: 5 clean and 2 minor.
+  - Hebrew: 34 clean, 26 minor and 7 serious.
+  - Gemma did 42 of the Hebrew entries without thinking, after the stall. In 7
+    of those it left the section labels in English.
+
+  Script fixes: 。 was replaced with "।" in 1,348 entries.
+
+  Hand fixes (28 entries):
+  - Serious problems found after the redo:
+    - 5355: Jonah was written "যোনি" (a word for a female body part), now
+      "যোনা".
+    - 1172 and 1175: "mistress" was উপপত্নী (concubine), now কর্ত্রী.
+    - 1861: "goad" is now পাঁচনি.
+    - 4926: "report" is now সংবাদ (news).
+    - 5307: "lots" had become লুট (loot), now গুটিকাপাত.
+    - 657: an Arabic-script word (بدون) is replaced.
+  - "Report" as news: 189 and 4487 used সুনাম (good name) where the English means
+    news, so they are now সংবাদ as well. This mistake came from my prompt hint.
+    Hindi had the same hint, but its 4926 is correct (समाचार).
+  - Foreign script: 1843 had a Chinese word ("承認"), 650 had a Russian word,
+    2686 and 2690 had a corrupted character, and 4 entries had Arabic commas.
+  - Labels: the 7 entries with English labels are fixed.
+  - English words left: "hence", "felled" and "plumb", plus "Jerubbaal" (now
+    যিরুব্বাল).
+
+  Current state
+  - verify.py is clean. A scan finds no Arabic, Chinese, Cyrillic or Devanagari
+    characters and no corrupted characters left.
+  - The Bengali name spellings I typed by hand (যোনা, যিরুব্বাল) are from memory.
+    The GLT that ships with the app has no OT books to check them against.
+
+  Recommendation: ship Bengali as v0.1 with a clear note that it needs review.
+  Extrapolating from the sample (an inference, not a measurement), about 5–7% of
+  the unsampled Hebrew entries may still have a wrong word sense. The Bengali
+  README would say so plainly, and a Bengali-speaking reviewer matters more here
+  than for the other languages.
+
+  Should I write the Bengali manifest and README, package Bengali as v0.1,
+  commit it in translationCore, and set up temp/bn_ugl and temp/bn_uhl as git
+  repos with first commits and the test_org remote, without pushing?
+
+✻ Sautéed for 3m 28s · done 8:08 PM
+
+❯ yes, package bn as v0.1, commit and set up the repos                          
+
+  Listed 1 directory (ctrl+o to expand)
+
+⏺ The hand fixes come to 25 (3 Greek and 22 Hebrew), not 28 as I said earlier;
+  my count included the folder header lines. Writing the Bengali manifests and
+  READMEs:
+
+⏺ Bash(cd /Users/blm0/Development/Electron/translationCore/temp && mkdir -p
+      bn_ugl bn_uhl && for r in bn_ugl bn_uhl; do printf '/.idea/\n.DS_Store\n'
+      > $r/.gitignore;…)
+  ⎿  bn ugl: 5408 entries -> tcResources/bn/lexicons/ugl/v0.1_Door43-Catalo
+     g/contents.zip (1,155,024 bytes), temp/bn_ugl/ugl/v0/content
+     bn uhl: 8674 entries -> tcResources/bn/lexicons/uhl/v0.1_Door43-Catalo
+     g/contents.zip (2,781,587 bytes), temp/bn_uhl/uhl/v0/content
+  ⎿  (file diff unavailable for this command; 3 files changed)
+
+⏺ Packaging is done. Now checking the zips, then committing and setting up the
+  repos:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bengali is packaged as v0.1, committed in translationCore, and both Bengali
+  repos are set up. Nothing is pushed.
+
+  translationCore: commit 43f2a516a "Add Bengali lexicons UGL v0.1 and UHL v0.1"
+  adds tcResources/bn/lexicons/ugl (5,408 entries) and uhl (8,674 entries plus
+  the English index.json). tcResources/bn/ already had Bibles. Nothing is left
+  uncommitted. The branch is now 7 commits ahead of origin.
+
+  DCS repos
+
+  ┌─────────────┬─────────┬───────┐
+  │    Repo     │ Commit  │ Files │
+  ├─────────────┼─────────┼───────┤
+  │ temp/bn_ugl │ 2f5215a │ 5,411 │
+  ├─────────────┼─────────┼───────┤
+  │ temp/bn_uhl │ 2a18999 │ 8,678 │
+  └─────────────┴─────────┴───────┘
+
+  Each repo's origin points to https://git.door43.org/test_org/bn_ugl.git or
+  bn_uhl.git. Every entry matches between the zip, out-bn/ and the repo (0
+  mismatches).
+
+  What the Bengali files say
+  - The titles are গ্রিক-বাংলা অভিধান and হিব্রু-বাংলা অভিধান.
+  - The Hebrew README says at the top that more wrong word senses are expected
+    than in the other languages. It gives the Sonnet result (7 serious in 100,
+    against 0–5 for the others) and lists every hand fix.
+  - The manifest description also notes the expected errors.
+
+  To push: 12 repos need to be created on DCS, under test_org:
+  - fr_ugl, fr_uhl
+  - pt-br_ugl, pt-br_uhl
+  - id_ugl, id_uhl
+  - de_ugl, de_uhl
+  - bn_ugl, bn_uhl
+
+  Then run git push -u origin master in each folder, and push the
+  translationCore branch.
+
+  Still open
+  - I haven't checked how the app finds and picks lexicons for a gateway
+    language that has only lexicons, which applies to fr, pt-br and de, or
+    whether the folder name pt-br matches what the app expects.
+  - You haven't said yet whether to leave the pushed Hindi commit message as it
+    is.
+
+✻ Sautéed for 1m 6s · done 8:22 PM
+
+❯ what was the question about hi                                                
+
+⏺ Earlier you asked me to amend the Hindi commit message, and I stopped before
+  doing it.
+
+  The problem with the message: commit 611641028 ("Update Hindi lexicons to UGL
+  v0.2 and UHL v0.2") doesn't mention the hand fixes I made to two Hebrew
+  entries, 2904 and 4926. The fixes themselves are in the commit; only the
+  description leaves them out.
+
+  Why I stopped:
+  - The commit had already been pushed to origin.
+  - It's no longer the latest commit. Your commit cdc77b994 (lexicon translation
+    spreadsheets) comes after it, and I've added seven more commits since.
+  - Changing the message now means rewriting the history of the branch from that
+    commit on, which gives every later commit a new hash, and then
+    force-pushing. Anyone who has pulled the branch would have to reset to the
+    new history.
+
+  Options
+  1. Leave it (recommended). The fixes are in the commit, and the Hindi README
+     in the DCS repo describes them. If you want them on record in git, a later
+     commit message or the plan document can mention them.
+  2. Rewrite it. I'd change the message with a non-interactive rebase and you'd
+     force-push the branch. That's only reasonable if no one else has pulled it.
+
+  Should I leave the Hindi commit message as it is?
+✻ Worked for 11s · done 8:38 PM
+
+❯ yes, leave the Hindi commit as it is                                          
+
+⏺ OK, I'll leave the Hindi commit message unchanged. The hand fixes to 2904 and
+  4926 are in the commit, and the Hindi DCS README describes them.
+
+  That leaves two things open:
+  - App behavior: I haven't checked how the app finds and picks lexicons for a
+    gateway language that has only lexicons (fr, pt-br and de have no Bibles),
+    or whether the folder name pt-br matches what the app expects.
+  - Pushing: nothing for the new languages is on DCS yet. Someone has to create
+    the 10 new test_org repos (fr, pt-br, id, de and bn, a Greek and a Hebrew
+    repo each). Then you push those, the six local commits in the es-419, ru and
+    hi repos, and the translationCore branch, which is 7 commits ahead of
+    origin.
+
+✻ Churned for 4s · done 8:38 PM
+
+❯ what is next step                                                             
+
+⏺ I recommend checking how the app loads lexicons first. It's the one open
+  question that could make the new languages not work at all.
+
+  1. Check how the app loads lexicons (recommended next)
+  fr, pt-br and de now have lexicons but no Bibles in tcResources. I haven't
+  checked:
+  - how the app decides which language's lexicon to show in the word popup;
+  - whether it ever looks for a lexicon in a gateway language that has no Bible;
+  - whether the folder name pt-br matches the language code the app uses.
+
+  The logic probably lives in checking-tool-wrapper, tc-ui-toolkit or
+  tc-source-content-updater in node_modules. I can read that code and report
+  what happens, without changing anything.
+
+  2. Test in the app
+  Start translationCore and open a word popup in a few languages to see the
+  translated lexicon text, ideally one with Bibles (es-419, hi) and one without
+  (fr).
+
+  3. Publish
+  - Create the 10 test_org repos on DCS (fr, pt-br, id, de and bn, a Greek and a
+    Hebrew repo each).
+  - Push those, plus the six local commits in the es-419, ru and hi repos.
+  - Push the translationCore branch, which is 7 commits ahead of origin.
+
+  This is your part, since I don't push.
+
+  4. Update the records
+  - Update plan/ai-translate-lexicon.md and your spreadsheets with the five new
+    languages, the models used and the Sonnet results.
+  - Fix the prompt hint "report" = সুনাম/सुनाम, which caused wrong senses in
+    Bengali, so future runs avoid it.
+
+  5. Later, optional
+  - A pass to fix names left in English spelling (French had Tryphaena, Pelaiah
+    and others).
+  - Asking speakers to review the new languages, Bengali first.
+  - More languages.
+
+  Should I read the dependency code to find out how translationCore picks a
+  lexicon language, and report what happens for fr, pt-br and de, without
+  changing any code?
+
+✻ Cogitated for 10s · done 8:39 PM
