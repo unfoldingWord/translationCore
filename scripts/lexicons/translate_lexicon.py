@@ -61,6 +61,57 @@ LANGS = {
                first_person='"I loose" -> "أَحُلُّ", "I am led astray" -> "أُضَلُّ", "I put to death" -> "أُميتُ"',
                terms='"a primitive root" -> "جذر أصلي", "from" -> "من", "compare" -> "قارن", "by implication" -> "ضمنًا", '
                      '"figuratively" -> "مجازيًا", "literally" -> "حرفيًا", "properly" -> "بالمعنى الدقيق"'),
+    # names checked in tC's Bengali GLT (Luke 1:5, 2:22, 3:4, 4:27)
+    'bn': dict(name='Bengali (bn)', short='Bengali', meaning='অর্থ:', usage='ব্যবহার:', source='উৎস:',
+               bible='Bengali Bible (BSI / Indian Revised Version)',
+               names='Jerusalem -> যিরূশালেম, Moses -> মোশি, Isaiah -> যিশাইয়, Judea -> যিহূদিয়া, Israel -> ইস্রায়েল',
+               kjv='"discomfit" = পরাজিত করা, "base" = নীচ/তুচ্ছ, "report" = সুনাম, "wise" in "in any wise" = উপায়, '
+                   '"let" = বাধা দেওয়া, "quick" = জীবিত, "meat" = খাদ্য, "conversation" = আচরণ, "prevent" = আগে যাওয়া, '
+                   '"tush" = গজদাঁত',
+               grammar='"lit." -> "আক্ষরিক", "met." -> "রূপক", "pass:" -> "কর্মবাচ্য:", "mid:" -> "মধ্যবাচ্য:", '
+                       '"trans:" -> "সকর্মক:", "intrans:" -> "অকর্মক:", "plur:" -> "বহুবচন:", "subst." -> "বিশেষ্য", '
+                       '"acc." -> "কর্মকারক", "gen." -> "সম্বন্ধ", "dat." -> "সম্প্রদান", "adv." -> "ক্রিয়াবিশেষণ", '
+                       '"aor." -> "অনির্দিষ্ট অতীত", "neut." -> "ক্লীবলিঙ্গ", "fut." -> "ভবিষ্যৎ". '
+                       '"pass:" always means the passive voice, never the verb "to pass"',
+               first_person='"I loose" -> "খুলি", "I am led astray" -> "বিপথে চালিত হই", "I put to death" -> "হত্যা করি"',
+               terms='"a primitive root" -> "মূল ধাতু", "from" -> "থেকে", "compare" -> "তুলনা করুন", '
+                     '"by implication" -> "অন্তর্নিহিত অর্থে", "figuratively" -> "রূপকভাবে", "literally" -> "আক্ষরিকভাবে", '
+                     '"properly" -> "মূলত", "patrial" (name of the people of a place) -> "জাতিবাচক নাম". '
+                     'Translate Bible book names in references (e.g. "1 Chronicles 6:62" -> "1 বংশাবলি 6:62", '
+                     '"2 Samuel" -> "2 শমূয়েল", "Joshua" -> "যিহোশূয়")',
+               extra='- Bengali verbs: for an English gloss starting with "I" write only the verb in the first person present '
+                     '(e.g. "করি", "খুলি", "হই"); do not add "আমি" and never use the verbal noun (-আ, -ওয়া). '
+                     'Example: "I hate, love less" -> "ঘৃণা করি, কম ভালবাসি".\n'
+                     '- Write Bengali in Bengali script with Western digits (1, 2, 3) in references; do not transliterate English '
+                     'words into Bengali script when Bengali has a word.\n'
+                     '- Use straight double quotes (") exactly where the English has them; never other quotation marks.\n'
+                     '- Never use Chinese punctuation such as 。 or ，; end sentences with "।" or keep the English punctuation.\n'
+                     '- Translate every English word, including archaic KJV words (e.g. "axletree" -> "অক্ষদণ্ড"); never write '
+                     'an English word in Bengali letters.'),
+    'de': dict(name='German (de)', short='German', meaning='Bedeutung:', usage='Gebrauch:', source='Herkunft:',
+               bible='German Bible (Lutherbibel 2017)',
+               names='Jerusalem -> Jerusalem, Moses -> Mose, Isaiah -> Jesaja, Judea -> Judäa, Emmanuel -> Immanuel, '
+                     'Joppa -> Joppe, Arabia -> Arabien',
+               kjv='"discomfit" = in die Flucht schlagen, "base" = niedrig/verächtlich, "report" = guter Ruf, '
+                   '"wise" in "in any wise" = Weise, "let" = hindern, "quick" = lebendig, "meat" = Speise, '
+                   '"conversation" = Wandel, "prevent" = zuvorkommen, "tush" = Hauer',
+               grammar='"lit." -> "wörtl.", "met." -> "übertr.", "pass:" -> "Pass.:", "mid:" -> "Med.:", "trans:" -> "trans.:", '
+                       '"intrans:" -> "intrans.:", "plur:" -> "Pl.:", "subst." -> "Subst.", "acc." -> "Akk.", "gen." -> "Gen.", '
+                       '"dat." -> "Dat.", "adv." -> "Adv.", "aor." -> "Aor.", "neut." -> "Neutr.", "fut." -> "Fut.". '
+                       '"pass:" always means the passive voice, never the verb "to pass"',
+               first_person='"I loose" -> "ich löse", "I am led astray" -> "ich werde irregeführt", "I put to death" -> "ich töte", '
+                            '"I love" -> "ich liebe"; keep "ich", never use the infinitive',
+               terms='"a primitive root" -> "eine Primärwurzel", "from" -> "von", "compare" -> "vergleiche", '
+                     '"by implication" -> "im weiteren Sinn", "figuratively" -> "bildlich", "literally" -> "wörtlich", '
+                     '"properly" -> "eigentlich", "patrial" (name of the people of a place) -> "Volksname" (never "Patronym"), '
+                     '"patronymic(ally)" (from a father\'s name) -> "patronymisch". '
+                     'Translate Bible book names in references (e.g. "1 Chronicles 6:62" -> "1. Chronik 6:62", '
+                     '"2 Samuel" -> "2. Samuel", "Joshua" -> "Josua")',
+               extra='- Write names of peoples and clans in their German form (e.g. "Shimonite" -> "Simeoniter", '
+                     '"Ammonite" -> "Ammoniter"), not the English spelling.\n'
+                     '- Start glosses with a lowercase letter, as the English does ("ich verherrliche", not "Ich verherrliche"), '
+                     'but capitalize German nouns as usual.\n'
+                     '- Use straight double quotes (") exactly where the English has them; never „ “ or « ».'),
     'fa': dict(name='Persian / Farsi (fa)', short='Persian', meaning='معنی:', usage='کاربرد:', source='منشأ:',
                bible='Persian Bible (Old Persian Version, ترجمه قدیم)',
                names='Jerusalem -> اورشلیم, Moses -> موسی, Joppa -> یافا, Isaiah -> اشعیا, Judea -> یهودیه',
@@ -127,7 +178,8 @@ LANGS = {
                bible='Indonesian Bible (Terjemahan Baru, LAI)',
                names='Jerusalem -> Yerusalem, Moses -> Musa, Joppa -> Yope, Isaiah -> Yesaya, Judea -> Yudea, Emmanuel -> Imanuel',
                kjv='"discomfit" = mengalahkan, "base" = hina/rendah, "report" = kabar, "wise" in "in any wise" = cara, '
-                   '"let" = menghalangi, "quick" = hidup, "meat" = makanan, "conversation" = tingkah laku',
+                   '"let" = menghalangi, "quick" = hidup, "meat" = makanan, "conversation" = tingkah laku, '
+                   '"prevent" = mendahului, "tush" = taring',
                grammar='"lit." -> "harf.", "met." -> "kias.", "pass:" -> "pasif:", "mid:" -> "medial:", "trans:" -> "trans.:", '
                        '"intrans:" -> "intrans.:", "plur:" -> "jmk.:", "subst." -> "kb.", "acc." -> "akus.", "gen." -> "gen.", '
                        '"dat." -> "dat.", "adv." -> "kk.", "aor." -> "aor.", "neut." -> "netr.", "fut." -> "fut.". '
@@ -135,9 +187,16 @@ LANGS = {
                first_person='Indonesian verbs have no person, so use the plain active verb without "aku": "I loose" -> "melepaskan", '
                             '"I put to death" -> "membunuh"; for "I am ..." use the passive: "I am led astray" -> "disesatkan"',
                terms='"a primitive root" -> "akar kata dasar", "from" -> "dari", "compare" -> "bandingkan", "by implication" -> "secara tersirat", '
-                     '"figuratively" -> "secara kiasan", "literally" -> "secara harfiah", "properly" -> "sebenarnya". '
+                     '"figuratively" -> "secara kiasan", "literally" -> "secara harfiah", "properly" -> "sebenarnya", '
+                     '"patrial" (name of the people of a place) -> "nama suku bangsa" (never "patronimik"). '
                      'Translate Bible book names in references (e.g. "1 Chronicles 6:62" -> "1 Tawarikh 6:62", "2 Samuel" -> "2 Samuel", '
-                     '"Joshua" -> "Yosua")'),
+                     '"Joshua" -> "Yosua")',
+               extra='- Start glosses with a lowercase letter, as the English does, except proper names.\n'
+                     '- Use straight double quotes (") exactly where the English has them; never other quotation marks.\n'
+                     '- Translate English words inside quotation marks too (e.g. "to \\"project\\" (oneself)" -> '
+                     '"\\"menonjolkan\\" (diri)"); never leave them in English.\n'
+                     '- Write names of peoples and clans in their Indonesian form (e.g. "Arkite" -> "orang Arki", '
+                     '"Ammonite" -> "orang Amon"), not the English spelling.'),
     'kn': dict(name='Kannada (kn)', short='Kannada', meaning='ಅರ್ಥ:', usage='ಬಳಕೆ:', source='ಮೂಲ:',
                bible='Kannada Bible (BSI)',
                names='Jerusalem -> ಯೆರೂಸಲೇಮ್, Moses -> ಮೋಶೆ, Joppa -> ಯೊಪ್ಪ',
@@ -156,6 +215,29 @@ LANGS = {
                      '(e.g. "I have, hold, possess" -> "ಹೊಂದಿದ್ದೇನೆ, ಹಿಡಿದಿದ್ದೇನೆ, ಸ್ವಾಧೀನಪಡಿಸಿಕೊಂಡಿದ್ದೇನೆ"); never repeat the same word.\n'
                      '- "from \\"H24\\"" -> "\\"H24\\" ಇದರಿಂದ"; "a primitive root" -> "ಮೂಲ ಧಾತು". Do not transliterate English words '
                      '(e.g. "hook" -> "ಕೊಕ್ಕೆ", not ಹುಕ್).'),
+    'pt-br': dict(name='Brazilian Portuguese (pt-br)', short='Portuguese', meaning='Significado:', usage='Uso:', source='Origem:',
+               bible='Portuguese Bible (Almeida Revista e Atualizada)',
+               names='Jerusalem -> Jerusalém, Moses -> Moisés, Isaiah -> Isaías, Judea -> Judeia, Emmanuel -> Emanuel, '
+                     'Joppa -> Jope, Arabia -> Arábia',
+               kjv='"discomfit" = desbaratar, "base" = vil/desprezível, "report" = fama, "wise" in "in any wise" = maneira, '
+                   '"let" = impedir, "quick" = vivo, "meat" = alimento, "conversation" = procedimento, "prevent" = antecipar-se, '
+                   '"tush" = presa',
+               grammar='"lit." -> "lit.", "met." -> "fig.", "pass:" -> "pass.:", "mid:" -> "méd.:", "trans:" -> "trans.:", '
+                       '"intrans:" -> "intrans.:", "plur:" -> "pl.:", "subst." -> "subst.", "acc." -> "acus.", "gen." -> "gen.", '
+                       '"dat." -> "dat.", "adv." -> "adv.", "aor." -> "aor.", "neut." -> "neutro", "fut." -> "fut.". '
+                       '"pass:" always means the passive voice, never the verb "to pass"',
+               first_person='"I loose" -> "solto", "I am led astray" -> "sou desviado", "I put to death" -> "mato", '
+                            '"I love" -> "amo"; do not add "eu", never use the infinitive',
+               terms='"a primitive root" -> "uma raiz primitiva", "from" -> "de", "compare" -> "compare", '
+                     '"by implication" -> "por implicação", "figuratively" -> "figuradamente", "literally" -> "literalmente", '
+                     '"properly" -> "propriamente", "patrial" (name of the people of a place) -> "gentílico" (never "patronímico"), '
+                     '"patronymic(ally)" (from a father\'s name) -> "patronímico (patronimicamente)". '
+                     'Translate Bible book names in references (e.g. "1 Chronicles 6:62" -> "1 Crônicas 6:62", '
+                     '"2 Samuel" -> "2 Samuel", "Joshua" -> "Josué")',
+               extra='- Write names of peoples and clans in their Portuguese form (e.g. "Shimonite" -> "simeonita", '
+                     '"Ammonite" -> "amonita"), not the English spelling.\n'
+                     '- Start glosses with a lowercase letter, as the English does, except proper names ("glorifico", not "Glorifico").\n'
+                     '- Use straight double quotes (") exactly where the English has them; never “ ” or « ».'),
     'ru': dict(name='Russian (ru)', short='Russian', meaning='Значение:', usage='Употребление:', source='Происхождение:',
                bible='Russian Synodal Bible',
                names='Jerusalem -> Иерусалим, Moses -> Моисей, Joppa -> Иоппия',
