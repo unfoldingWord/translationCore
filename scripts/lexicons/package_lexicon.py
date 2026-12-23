@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Package a translated lexicon for translationCore and DCS (see README.md in this folder).
 
-Usage: package_lexicon.py --lang ar [--version v0.1]
+Usage: package_lexicon.py --lang ar [--version v0.1] [--lex ugl|uhl]   (default: both lexicons)
 - tcResources/<lang>/lexicons/{ugl,uhl}/<version>_Door43-Catalog/contents.zip: compact JSON, a stored
   `content/` folder entry (mode 40755) first, then content/<n>.json (mode 100644) in numeric order.
   Hebrew also gets the English index.json beside the zip (id -> Hebrew word, the same in every language).
@@ -26,8 +26,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--lang', required=True)
     ap.add_argument('--version', default='v0.1')
+    ap.add_argument('--lex', choices=['ugl', 'uhl'], help='package only this lexicon, e.g. a new Greek version')
     args = ap.parse_args()
-    for lex in ['ugl', 'uhl']:
+    for lex in [args.lex] if args.lex else ['ugl', 'uhl']:
         items = entries(args.lang, lex)
         src_n = len(os.listdir(os.path.join(WORK, 'src', lex, 'content')))
         assert len(items) == src_n, f'{lex}: {len(items)} entries, English has {src_n}'

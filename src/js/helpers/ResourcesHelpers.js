@@ -1224,7 +1224,7 @@ function copyMissingSubfolders(source, destination, languageId) {
     let latestVersion = null;
 
     if (!lexiconMissing) { // if we have lexicon, make sure we have the latest version installed
-      latestVersion = ResourceAPI.getLatestVersion(path.join(source, lexicon), DEFAULT_OWNER);
+      latestVersion = ResourceAPI.getLatestVersionOfAnyOwner(path.join(source, lexicon));
 
       if (latestVersion) {
         const destinationVersionPath = path.join(destination, lexicon, path.basename(latestVersion));

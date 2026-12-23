@@ -422,9 +422,9 @@ function hasValidHelps(helpsChecks, languagePath, bookID = '', owner = null) {
           const lexiconsFolderPath = path.join(langPath, helpsCheck.path, lexiconId);
 
           if (fs.existsSync(lexiconsFolderPath)) {
-            const lexiconLatestVersionPath = ResourceAPI.getLatestVersion(path.join(langPath, helpsCheck.path, lexiconId));
+            const lexiconLatestVersionPath = ResourceAPI.getLatestVersionOfAnyOwner(path.join(langPath, helpsCheck.path, lexiconId));
 
-            if (fs.existsSync(path.join(lexiconLatestVersionPath, 'content'))) {
+            if (lexiconLatestVersionPath && fs.existsSync(path.join(lexiconLatestVersionPath, 'content'))) {
               helpValid = true;
               break;
             }

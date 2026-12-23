@@ -592,24 +592,15 @@ function validateLexicons(resourcesPath) {
       const lexiconLangPath = path.join(lexiconPath, lang);
 
       if (fs.existsSync(lexiconLangPath)) {
-        const latest = getLatestVersionsAndOwners(lexiconLangPath);
+        const [latest] = resourcesHelpers.listVersions(lexiconLangPath, true); // newest version, from any org
 
-        if (latest && Object.keys(latest).length) {
-          const latestD43 = latest['Door43-Catalog'];
+        if (latest) {
+          const latestVersionContentPath = path.join(lexiconLangPath, latest, 'contents.zip');
 
-          if (latestD43) {
-            const latestVersionContentPath = path.join(latestD43, 'contents.zip');
-
-            if (fs.existsSync(latestD43)) {
-              if (fs.existsSync(latestVersionContentPath)) {
-                continue;
-              } else {
-                console.warn(`Lexicon content missing at: ${latestVersionContentPath}`);
-              }
-            } else {
-              console.warn(`Lexicon version folder missing at: ${latestD43}`);
-            }
+          if (fs.existsSync(latestVersionContentPath)) {
+            continue;
           }
+          console.warn(`Lexicon content missing at: ${latestVersionContentPath}`);
         } else {
           console.warn(`No Lexicon versions found in: ${lexiconLangPath}`);
         }

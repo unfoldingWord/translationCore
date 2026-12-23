@@ -13,7 +13,7 @@ export function getLexiconData(lexiconId, entryId) {
   try {
     const languageId = 'en'; // TODO: need to add other language support
     // generate path from resourceType and articleId and get latest version
-    const latestVersionPath = ResourceAPI.getLatestVersion(path.join(USER_RESOURCES_PATH, languageId, 'lexicons', lexiconId));
+    const latestVersionPath = ResourceAPI.getLatestVersionOfAnyOwner(path.join(USER_RESOURCES_PATH, languageId, 'lexicons', lexiconId));
     const entryPath = path.join(latestVersionPath, 'content', entryId + '.json');
     let entryData;
 

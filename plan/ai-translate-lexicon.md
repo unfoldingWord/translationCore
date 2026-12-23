@@ -126,7 +126,7 @@ hand, including KJV `Usage:` items and grammar labels.
 | ar | 5,408/5,408, verified | 8,674/8,674, verified | done 2026-12-04 02:07 on DentHolistic; see Arabic check below |
 | kn | 5,408/5,408, checked, not fixed | 7,775/8,674, stopped | dropped for now 2026-12-06 (author): about 1 gloss in 5 wrong (see Kannada Greek check); output kept in `out-kn/`, resumable |
 | fa | 5,408/5,408, verified | 8,674/8,674, verified | done 2026-12-04 17:21 on DentHolistic; packaged v0.1 2026-12-05 |
-| hi | running | queued | full run started 2026-12-15 06:09 on this Mac (`qwen4-35b-a3b-mlx`, `--prefill`, Greek from `long_modern`); see Hindi trial below |
+| hi | translated, verified | translated, verified | 2026-12-15 on this Mac (`qwen4-35b-a3b-mlx`, `--prefill`, Greek from `long_modern`), then 421 flagged entries redone with `--think`; see Results. Not packaged yet |
 | id | 5,408/5,408, verified | 8,674/8,674, verified | done 2026-12-05 09:45 on DentHolistic (stalled 20:12-04:15); packaged v0.1 |
 
 Speeds: about 3.6 s per Greek entry and 5 s per Hebrew entry with 8 workers, so each language takes
@@ -454,3 +454,29 @@ matches the tcResources zips. Initial commits `9b37838` (ugl), `d16df17` (uhl); 
   es-419, ru, ar and fa into `longmodern/<lang>/`, with the same model, to be checked and then merged and
   repackaged. id isn't on this Mac (DentHolistic); kn was dropped. The retranslation replaces 4 hand fixes
   (es-419 472, 2853; ru 2553, 2997): check those by hand before merging.
+- 2026-12-15 16:19: Hindi run done (about 10 h). Hebrew 4981 and 5361 failed every retry because the model
+  answered under the wrong id (4986, 5369): written by hand from its text (name मिती for "Mithnite" not
+  checked against IRV). `verify.py --lang hi` then flagged 421 entries (58 Greek, 363 Hebrew), far more than
+  ru: names half in Latin (`बaal`, `हिजकियahu`), English left in, 15 untranslated `Source:` labels, 6 changed
+  Hebrew words. The no-thinking first attempt (`--prefill`) is much weaker in Hindi than in other languages.
+- The `longmodern` queue started when Hindi ended and was stopped on request at 16:28: es-419 and ru done
+  (141 each), ar 110 of 141, fa not started; output only in `longmodern/`, nothing merged. On hold.
+- Retried the 421 with `--think` on every attempt (old files in `backup/hi-before-redo/`): about 4.5 h, at
+  2.5-3.3 min per batch of 5. Left 19 flagged; those redone one per request (`backup/hi-before-redo2/`), then 3
+  hand fixes (2042 English "provokes", 2492 `moटा`, 6288 a broken Hebrew letter). Final verify: Greek and Hebrew
+  complete, no labels, mostly-English or new-Latin flags; left are 7504 (Latin "raphah, riphah" kept from the
+  English), Hebrew 19 brief length 0.55, and 70 Greek length flags (spot-checked: Hindi verb forms are longer).
+- qwen4 thinking controls tested again in LM Studio (MLX): `reasoning_effort` `low`/`high`/default and
+  `chat_template_kwargs.reasoning_effort` make no consistent difference (500-1,400 reasoning tokens either way);
+  `"off"` is rejected with HTTP 400. The empty `<think></think>` prefill is still the only way to turn it off.
+- 2026-12-15/16: `long_modern` update of the Greek lexicons. Retranslating the 141 entries (`run_longmodern.sh`,
+  qwen4) changed 133-139 per language, often for the worse (added "yo"/"я", infinitives, words repeated, English
+  left in), so it was not used. Instead `temp/es-419_lexicons/compare_longmodern.py` asked qwen4 (thinking on)
+  whether each old translation already says what `long_modern` says: keep 515, update 49 (es-419 22, ru 8,
+  ar 10, fa 9; verdicts in `longmodern/compare-<lang>.json`). Those 49 were edited by hand from the old
+  translation (staged in `longmodern/final/`), which also fixed a few old errors (es-419 4141 "hundo",
+  ar 2354/3649 wrong verbs, ar 1282 "saw" read as "see"). The 4 earlier hand fixes were kept.
+  Merged and packaged as Greek v0.2 for es-419, ru, ar and fa (`package_lexicon.py --lex ugl --version v0.2`;
+  ar/fa `config.json` copied, v0.1 removed); ar and fa working copies rebuilt in `out-ar`/`out-fa` from their
+  DCS repos (cloned to `temp/ar_ugl`, `temp/fa_ugl`). Repo commits with manifest 0.2 (source en_ugl 0.4) and a
+  README "Version 0.2" section, not pushed. Added "do not add я" to the Russian prompt.
