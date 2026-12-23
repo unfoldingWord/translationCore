@@ -77,6 +77,17 @@ class ResourceAPI {
   }
 
   /**
+   * Returns the versioned folder within the directory with the highest value, from any owner. Use this for lexicons, their
+   * folders are named for the org that they came from, e.g. v0.5_unfoldingWord
+   * @param {string} dir - the directory to read
+   * @returns {string|null} the full path to the latest version directory, or null if there are none
+   */
+  static getLatestVersionOfAnyOwner(dir) {
+    const [latest] = ResourceAPI.listVersions(dir);
+    return latest ? path.join(dir, latest) : null;
+  }
+
+  /**
    * Gets latest versions by owner
    * @param {string} dir - the directory to read
    * @return {object} latest by owner

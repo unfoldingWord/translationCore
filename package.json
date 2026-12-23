@@ -59,6 +59,7 @@
     "update-apps": "git submodule foreach --recursive git checkout develop && git submodule foreach --recursive git pull",
     "update-attributions": "node scripts/attributions/generateAttributionData.js src/js/components/home/license/attributionData.json",
     "update-resources": "node scripts/resources/updateResources.js tcResources en hi el-x-koine hbo --allAlignedBibles --uWoriginalLanguage --unfoldingWordOrg --preProd",
+    "update-lexicon": "node scripts/resources/updateLexicon.js tcResources",
     "update-version": "node ./scripts/versionScript.js",
     "get-latest-release-links": "python3 scripts/latest/getLatestTcore.py"
   },
@@ -145,7 +146,7 @@
     "axios": "0.19.1",
     "babel-polyfill": "6.26.0",
     "bible-reference-range": "1.0.1",
-    "checking-tool-wrapper": "8.0.3",
+    "checking-tool-wrapper": "/Users/blm0/Development/Electron/checking-tool-wrapper/checking-tool-wrapper-8.0.5-beta.0.tgz",
     "crypto-js": "3.1.8",
     "csv": "1.2.1",
     "deep-equal": "1.0.1",
