@@ -123,7 +123,7 @@ jobs:
     name: Build Linux
     strategy:
       matrix:
-        trim: [ 0, 1 ]
+        trim: [ 1, 0 ]
     needs: test
     runs-on: ubuntu-latest
     container: photonomad/github_build:latest
@@ -257,7 +257,7 @@ jobs:
     name: Build Windows
     strategy:
       matrix:
-        trim: [ 0, 1 ]
+        trim: [ 1, 0 ]
     needs: test
     runs-on: windows-2022
     env:
@@ -390,7 +390,7 @@ jobs:
     name: Build macOS
     strategy:
       matrix:
-        trim: [ 0, 1 ]
+        trim: [ 1, 0 ]
     needs: test
     runs-on: macos-latest
     env:
@@ -409,7 +409,7 @@ jobs:
         run: echo "Trim value is $TRIM"
 
       - name: add Delay
-        if: ${{ env.TRIM == '1' }}
+        if: ${{ env.TRIM == '0' }}
         run: sleep 60
         shell: bash
 
