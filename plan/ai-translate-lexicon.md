@@ -5,6 +5,9 @@ tcResources on plucky as v0.1 (not yet tested in the app); ru done, checked and 
 ; Arabic done, checked and packaged as v0.1 on DentHolistic (2026-12-04), and pushed to DCS
 (`test_org/ar_ugl`, `ar_uhl`); nothing tested in the app or shipped.
 
+The English lexicons are now UBS-based (en_uhl 0.3, en_ugl 0.6) and are retranslated with new
+scripts: ru done 2026-12-24 (ru_uhl 0.3, ru_ugl 0.4), hi paused. See Step 7.
+
 Goal: give gateway-language (GL) users the Greek and Hebrew lexicon popups in their own language.
 First languages: Latin American Spanish (`es-419`), Arabic (`ar`) and Russian (`ru`). The AI
 suggestions prompt keeps the English gloss (decided 2026-12-02; see
@@ -372,6 +375,80 @@ Russian: `test_org/ru_ugl` and `test_org/ru_uhl`, built the same way in `temp/ru
 154 entries translated again and 58 fixed by hand, not yet reviewed by a Russian speaker. Content
 matches the tcResources zips. Initial commits `9b37838` (ugl), `d16df17` (uhl); `master` on DCS matches.
 
+### Step 7. UBS lexicons: retranslate from en_uhl 0.3 and en_ugl 0.6 (ru done 2026-12-24, hi paused)
+
+The English lexicons were converted to the UBS dictionaries:
+[unfoldingWord/en_uhl](https://git.door43.org/unfoldingWord/en_uhl) 0.3 (UBS Dictionary of Biblical
+Hebrew, Strong's where UBS has no entry) and [unfoldingWord/en_ugl](https://git.door43.org/unfoldingWord/en_ugl)
+0.6 (UBS Dictionary of the Greek New Testament, Dodson where UBS has no entry). An entry now has
+`senses` (definition, glosses, comments, domains, references), so Steps 2-4 don't carry over; this round
+uses new scripts.
+
+**Scripts** (`scripts/lexicons/`):
+- `translate_ubs.py --src <en repo> --lex uhl|ugl --lang ru|hi --out out-<lang>/content`: sends each sense's
+  definition, glosses and comments (Greek also `notes`) to Hy-MT3 (`hy-mt3-30b-a3b`, `--think`) on the
+  LM Studio server at 192.168.142.88 (`LEX_BASE`). One output file per entry: `<n>.json`, `<n>~<k>.json` for
+  `otherEntries`, `u<i>.json` for `unnumbered.json`. `--domains <file>` translates the domain names
+  instead. Resumable; `--ids` and `--max-entries 1` redo single entries. Every answer is checked
+  (`validate()`): same number of senses and glosses, original-language words and numbers unchanged, same
+  `>`/`=` count in glosses, no new Latin words, no field copied unchanged (added 2026-12-24), length ratio.
+- `build_ubs.py`: builds the translated repo from the English repo and the output: replaces the sense
+  texts, maps domains through the translated names, rebuilds `brief` and `long` with the English rules
+  (`--selftest` rebuilds English from itself: identical), takes entries without senses (Strong's, Dodson)
+  from the previous translated version (`--old`, `--old-en`; old HTML tags removed) plus `--hand` data where
+  the English changed, copies `index.json`, writes `manifest.yaml` and `LICENSE`.
+- Use `/usr/bin/python3`: macOS Local Network privacy blocks miniconda's python from reaching the server.
+
+**Work folders** (gitignored): `temp/ru_uhl_ubs/`, `temp/ru_ugl_ubs/` (`src/` en repo clone, `out-ru/content/`,
+`domains-ru.json`, `check/` review scripts and results, `backup/<fix>/` the files before each fix, `build/`);
+`temp/hi_uhl_ubs/`, `temp/hi_ugl_ubs/`, `temp/hi_run.sh` for Hindi.
+
+**Russian, what was done:**
+- Translated Hebrew (8,977 items with senses; run started 2026-12-23 11:48) and Greek (5,549; 2026-12-23 17:36 to
+  12-24 04:20). A server outage (2026-12-24 00:40-03:20) left
+  12 Greek entries failing: 3 succeeded on retry, 9 written by hand (4 because of English typos).
+- Domain names translated (Hebrew 386, Greek 732) and corrected by hand (`check/domains_ru_hand.py`).
+- Claude Sonnet reviewed the flagged entries and samples. Hebrew: flagged 26 (13 clean, 10 minor, 3 serious),
+  sample 80 (57/14/9); fixes in 44 entries. Greek: flagged 26 (15/9/2), samples 40 + 40 (25/13/2, 33/6/1);
+  45 fixes in 33 entries.
+- "ссылка" (for "reference to") replaced by "указание" or "применительно к" with the agreement fixed
+  (Hebrew 90 entries, Greek 73).
+- Hebrew names changed to Synodal spelling (`check/names_synodal.py`, `names_apply.py`): about 1,420 glosses
+  in about 1,020 entries, found through each sense's verses in the 1876 Synodal text (open-bibles, Zefania
+  XML). The Synodal text uses Hebrew verse numbers, so UHB references are mapped with the UHB `\va`/`\ca`
+  markers. Rules guard against picking the wrong name in a list verse (same first-letter class, same
+  number of hyphens), inflected forms and gentilics. Sonnet check of 200: 188 right. Names in definitions
+  were left alone: replacing them in running text gave wrong forms (Ахава -> Агава).
+- English updated during the work: en_uhl 0.3 (190 changed, 29 added, 3 removed: 219 retranslated) and
+  en_ugl (96 changed or added, 26 removed: 42 reused because the text had only moved, 54 retranslated).
+- Build (2026-12-24): `unnumbered.json` had been missed (2 Hebrew, 88 Greek items translated then; one Greek
+  note-only entry by hand). The new "copied unchanged" check found 27 Hebrew and 32 Greek entries with glosses
+  left in English (worst: Greek 1519 εἰς, 17 senses); retranslated, the rest by hand. English words left
+  inside sentences fixed ("near" -> "близ" and 5 Greek entries). 23 Hebrew Strong's entries whose English
+  changed got new briefs by hand (3 also a new `long`). All warnings reviewed.
+- Final check: same file names as English, every entry translated, no empty `brief`/`long`, no `<` or `&`
+  in `long`. Left in Latin letters on purpose: species names, abbreviations (LXX, TEV), the `Jenni`
+  citations in H1119. `notes` (Hebrew), `uhlBrief` and `dodsonBrief` stay English.
+- Published as ru_uhl 0.3 and ru_ugl 0.4 (above the tcResources versions 0.2 and 0.3) in
+  `unfoldingWord/ru_uhl` and `unfoldingWord/ru_ugl`, branch `updated-with-UBS-content` (`232533b`, `4d2e547`,
+  pushed by the author), built in `temp/uw/`. README and LICENSE in Russian. The author updates tcResources
+  with their own script.
+
+**Hindi (paused 2026-12-24 05:27):** `hi_run.sh` runs Hebrew then Greek. Hebrew: 386 domain names and 1,867
+entries done; Greek not started. After the run, the same steps as Russian, plus:
+- names from the Hindi IRV instead of the Synodal text;
+- entries without senses: the earlier Hindi Strong's translation (Hebrew v0.1, commit `74305a5ac`, since
+  removed from tcResources) can serve as `--old`; the earlier Hindi Dodson output was in
+  `temp/es-419_lexicons/`, which is no longer on disk (check the 2026-12-23 backup on T7-2nd).
+
+**Lessons:**
+- The answer check must also catch text copied unchanged: an untranslated gloss has no "new" Latin words.
+- Replace whole phrases, not single words, when fixing a term in Russian: "любую ссылку" ->
+  "любую указание" broke the agreement.
+- Name fixes from a Bible text need the verse-number map and guards against neighbouring names; apply them
+  to glosses only.
+- A single-sense `long` has no "(a)"; the builder's self-test found it.
+
 ## 3. Risks
 
 - **Machine translation of a reference work.** Fluent output can still be wrong, especially for
@@ -480,3 +557,7 @@ matches the tcResources zips. Initial commits `9b37838` (ugl), `d16df17` (uhl); 
   ar/fa `config.json` copied, v0.1 removed); ar and fa working copies rebuilt in `out-ar`/`out-fa` from their
   DCS repos (cloned to `temp/ar_ugl`, `temp/fa_ugl`). Repo commits with manifest 0.2 (source en_ugl 0.4) and a
   README "Version 0.2" section, not pushed. Added "do not add я" to the Russian prompt.
+- 2026-12-23 11:48 to 12-24: UBS round (Step 7). Russian Hebrew and Greek translated with Hy-MT3, reviewed with
+  Sonnet, Hebrew names changed to Synodal spelling, entries changed by the en_uhl/en_ugl updates retranslated,
+  final files built with `build_ubs.py` and checked; ru_uhl 0.3 and ru_ugl 0.4 pushed to
+  `unfoldingWord/ru_uhl`, `ru_ugl` branch `updated-with-UBS-content` (author). Hindi paused after 1,867 Hebrew entries.
