@@ -375,7 +375,7 @@ Russian: `test_org/ru_ugl` and `test_org/ru_uhl`, built the same way in `temp/ru
 154 entries translated again and 58 fixed by hand, not yet reviewed by a Russian speaker. Content
 matches the tcResources zips. Initial commits `9b37838` (ugl), `d16df17` (uhl); `master` on DCS matches.
 
-### Step 7. UBS lexicons: retranslate from en_uhl 0.3 and en_ugl 0.6 (ru done 2026-12-24, hi paused)
+### Step 7. UBS lexicons: retranslate from en_uhl 0.3 and en_ugl 0.6 (ru done 2026-12-24, hi done 2026-12-25)
 
 The English lexicons were converted to the UBS dictionaries:
 [unfoldingWord/en_uhl](https://git.door43.org/unfoldingWord/en_uhl) 0.3 (UBS Dictionary of Biblical
@@ -386,12 +386,15 @@ uses new scripts.
 
 **Scripts** (`scripts/lexicons/`):
 - `translate_ubs.py --src <en repo> --lex uhl|ugl --lang ru|hi --out out-<lang>/content`: sends each sense's
-  definition, glosses and comments (Greek also `notes`) to Hy-MT3 (`hy-mt3-30b-a3b`, `--think`) on the
+  definition, glosses and comments (Greek also `notes`; Hebrew `notes` are text-critical lists of Bible versions
+  with English quotes, so they stay English) to Hy-MT3 (`hy-mt3-30b-a3b`, `--think`) on the
   LM Studio server at 192.168.142.88 (`LEX_BASE`). One output file per entry: `<n>.json`, `<n>~<k>.json` for
   `otherEntries`, `u<i>.json` for `unnumbered.json`. `--domains <file>` translates the domain names
   instead. Resumable; `--ids` and `--max-entries 1` redo single entries. Every answer is checked
   (`validate()`): same number of senses and glosses, original-language words and numbers unchanged, same
   `>`/`=` count in glosses, no new Latin words, no field copied unchanged (added 2026-12-24), length ratio.
+  Skips entries already written when it starts a batch, so two servers can share one list (one forward, one
+  with the keys reversed through `--ids`; added 2026-12-24).
 - `build_ubs.py`: builds the translated repo from the English repo and the output: replaces the sense
   texts, maps domains through the translated names, rebuilds `brief` and `long` with the English rules
   (`--selftest` rebuilds English from itself: identical), takes entries without senses (Strong's, Dodson)
@@ -434,12 +437,47 @@ uses new scripts.
   pushed by the author), built in `temp/uw/`. README and LICENSE in Russian. The author updates tcResources
   with their own script.
 
-**Hindi (paused 2026-12-24 05:27):** `hi_run.sh` runs Hebrew then Greek. Hebrew: 386 domain names and 1,867
-entries done; Greek not started. After the run, the same steps as Russian, plus:
-- names from the Hindi IRV instead of the Synodal text;
-- entries without senses: the earlier Hindi Strong's translation (Hebrew v0.1, commit `74305a5ac`, since
-  removed from tcResources) can serve as `--old`; the earlier Hindi Dodson output was in
-  `temp/es-419_lexicons/`, which is no longer on disk (check the 2026-12-23 backup on T7-2nd).
+**Russian names, after the build (2026-12-24/25):**
+- Tried RLOB (ru_gl `ru_rlob`, latest release, not master) for names with Synodal where RLOB has no verse; the
+  author then went back to Synodal, and the RLOB changes were reverted.
+- Greek names changed to Synodal (`ru_ugl_ubs/check/names_synodal_nt.py`): 146 glosses, with 9 hand overrides
+  (where the Synodal text follows another Greek reading, the gloss keeps the Greek word's own name); Hebrew
+  Abinadab "Аминадав" was already Synodal. ru_ugl rebuilt and copied into `temp/uw/ru_ugl` with README,
+  LICENSE and manifest notes; the author commits and pushes.
+
+**Hindi, what was done (2026-12-24/25):**
+- Runs: the remote server (`hi_run.sh`) finished Hebrew 2026-12-24 13:19 and Greek 17:45. LM Studio on this
+  Mac (same model, 4 parallel requests) worked the Greek list from the other end (`hi_ugl_local.sh`).
+- Hy-MT3 is much weaker in Hindi than in Russian. Problems found: glosses left in English (194 Hebrew
+  entries; Greek 338 entries, still 146 after a second round), even 2-letter names (On, Hor); the prompt
+  example "X" copied literally (Hebrew 24, Greek 53 entries); Hebrew/Greek words with Devanagari letters
+  mixed in; romanized Hindi, `�`, Chinese or Arabic characters; book names not in the IRV form or the wrong
+  book; "नया नियम में" for the oblique "नए नियम में"; "apparatus" rendered several ways.
+- Two retranslation rounds (`hi_uhl_retry*.sh`, `hi_retry2.sh`, both servers); what was left went to Claude
+  Sonnet: 659 glosses still in English plus 88 half-English ones, 9 entries the model could not do (including
+  the note-only u32), the placeholders.
+- Sonnet review: Hebrew flagged 24 (5/13/6), sample 80 (57/17/6), 103 fixes in 61 entries; Greek flagged
+  38 + 38 (12/21/5, 15/19/4), sample 80 (53/22/5), 157 fixes in 76 entries. Domain names: Hebrew 134 of 386
+  corrected, Greek 142 of 732.
+- Names from the Hindi IRV (hin2017, `irv.json`, English versification so no verse map) with
+  `hi_uhl_ubs/check/names_irv.py --lex uhl|ugl`. Matching by spelling alone was unsafe (Xerxes -> कर्कस), so
+  every candidate went to Sonnet with its verses, and every change was checked to occur in the verses.
+  Hebrew 2,805 glosses, Greek 349 (Tabitha -> तबीता by hand); textual-variant names keep the Greek word's name.
+- "tribe": जनजाति -> गोत्र for Israel's tribes (423 fields, `apply_tribe.py`); जनजाति kept for "tribe" in
+  general; doubtful non-Israelite cases kept गोत्र (author).
+- Lexicon-wide fixes: 401 "नया नियम में" -> "नए नियम में"; "apparatus" -> पाठ-भेद टिप्पणी (159); IRV book names
+  before chapter:verse (235) and 5 references to the wrong book (`fix_book_names.py`); 25 Greek words restored
+  from English; 25 fields with broken characters.
+- Entries without senses from Hindi v0.2 (`--old`); 23 Hebrew Strong's entries whose English changed got new
+  Hindi briefs by hand (3 also a new `long`; `strongs_hi_hand.py`).
+- Final check (`verify_build.py`): same file names as English, every entry translated, no empty or broken
+  `brief`/`long`. Latin letters left are JSON keys, book codes, `source`, `uhlBrief`/`dodsonBrief`, Hebrew
+  `notes` and the `Jenni` citations.
+- Built as hi_uhl 0.3 and hi_ugl 0.3 (above v0.2) and copied into `temp/uw/hi_uhl`, `temp/uw/hi_ugl`, branch
+  `updated-with-UBS-content` (not committed). Repo manifests edited in their existing format (`lex-ot`/`lex-nt`,
+  checking level 0); README and LICENSE written in Hindi by Claude, not checked by a Hindi speaker.
+- Needs a Hindi reviewer most: postpositions and pronouns in Sonnet's fixes, domain labels, group-name forms
+  (गोत्र for non-Israelite tribes, gentilics such as मादी).
 
 **Lessons:**
 - The answer check must also catch text copied unchanged: an untranslated gloss has no "new" Latin words.
@@ -448,6 +486,14 @@ entries done; Greek not started. After the run, the same steps as Russian, plus:
 - Name fixes from a Bible text need the verse-number map and guards against neighbouring names; apply them
   to glosses only.
 - A single-sense `long` has no "(a)"; the builder's self-test found it.
+- No placeholders in prompt examples: Hy-MT3 copied "X" from "descendant of X" into Hindi output. All examples
+  now use real words (`descendant of Esau` -> `एसाव का वंशज`). The Russian prompt still has one
+  ("переносное значение X"); fix it before another Russian run.
+- The untranslated check must also catch 1-2 letter glosses: scan every gloss for Latin letters.
+- Fixing corrupted original-language words: cover `notes` as well as senses.
+- Check book names in references against the target Bible's own book headers (USFM `\h`), and check case
+  after postpositions (Hindi oblique) with a regex across the whole lexicon.
+- Name matching needs the verses and a reviewer, not spelling similarity alone.
 
 ## 3. Risks
 
@@ -561,3 +607,7 @@ entries done; Greek not started. After the run, the same steps as Russian, plus:
   Sonnet, Hebrew names changed to Synodal spelling, entries changed by the en_uhl/en_ugl updates retranslated,
   final files built with `build_ubs.py` and checked; ru_uhl 0.3 and ru_ugl 0.4 pushed to
   `unfoldingWord/ru_uhl`, `ru_ugl` branch `updated-with-UBS-content` (author). Hindi paused after 1,867 Hebrew entries.
+- 2026-12-24/25: Hindi finished on two servers (remote + this Mac), retranslated twice, rest by Sonnet; names
+  to IRV, गोत्र for Israel's tribes, book names, NT case and apparatus fixed; hi_uhl 0.3 and hi_ugl 0.3 built
+  and copied into `temp/uw/hi_*` (branch `updated-with-UBS-content`, not committed). Russian Greek names
+  changed to Synodal (146) after an RLOB trial was reverted.

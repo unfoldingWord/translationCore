@@ -91,13 +91,13 @@ UBS_LANGS = {
         phrases_uhl='"plural with plural meaning" -> "बहुवचन, बहुवचन अर्थ में", "action by which" -> "वह क्रिया जिसके द्वारा", '
                     '"causative action by which" -> "वह प्रेरणार्थक क्रिया जिसके द्वारा", "state in which" -> "वह अवस्था जिसमें", '
                     '"process by which" -> "वह प्रक्रिया जिसके द्वारा", "causative process by which" -> "वह प्रेरणार्थक प्रक्रिया '
-                    'जिसके द्वारा", "literally: ...; hence: ..." -> "शाब्दिक: ...; अतः: ...", "descendant of X" -> "X का वंशज", '
-                    '"inhabitant of X" -> "X का निवासी", "a reference to X" -> "X का संकेत", "location" -> "स्थान", '
+                    'जिसके द्वारा", "literally: ...; hence: ..." -> "शाब्दिक: ...; अतः: ...", "descendant of Esau" -> "एसाव का वंशज", '
+                    '"inhabitant of Gilead" -> "गिलाद का निवासी", "a reference to the speaker" -> "वक्ता का संकेत", "location" -> "स्थान", '
                     '"humans" -> "मनुष्य", "deities" -> "देवता"',
-        phrases_ugl='"pertaining to X" -> "X से संबंधित", "to cause someone to" -> "किसी से ... करवाना", "a marker of X" -> '
-                    '"X का सूचक", "(an idiom, literally: ...)" -> "(मुहावरा, शाब्दिक: ...)", "(a figurative extension of meaning '
-                    'of X)" -> "(X के अर्थ का लाक्षणिक विस्तार)", "(derivative of X)" -> "(X से व्युत्पन्न)", "the state of X" -> '
-                    '"X की अवस्था", "a person who" -> "वह व्यक्ति जो", "NT" -> "नया नियम", "OT" -> "पुराना नियम"',
+        phrases_ugl='"pertaining to the body" -> "शरीर से संबंधित", "to cause someone to" -> "किसी से ... करवाना", "a marker of emphasis" -> '
+                    '"ज़ोर का सूचक", "(an idiom, literally: ...)" -> "(मुहावरा, शाब्दिक: ...)", "(a figurative extension of meaning '
+                    'of ἄγω)" -> "(ἄγω के अर्थ का लाक्षणिक विस्तार)", "(derivative of λόγος)" -> "(λόγος से व्युत्पन्न)", "the state of '
+                    'being poor" -> "निर्धन होने की अवस्था", "a person who" -> "वह व्यक्ति जो", "NT" -> "नया नियम", "OT" -> "पुराना नियम"',
         books_ugl='1 Corinthians 8:4 -> 1 कुरिन्थियों 8:4, Galatians 4:8 -> गलातियों 4:8, John 1:1 -> यूहन्ना 1:1, Psalm 97:9 -> '
                   'भजन संहिता 97:9; keep the chapter and verse numbers exactly as they are',
         glosses='verbs ("to pass", "to cause to pass") -> the infinitive in -ना ("गुज़रना", "पार कराना"); nouns in the singular '
@@ -337,6 +337,11 @@ def join_parts(args, key, part_keys):
 
 
 def process(args, keys, reqs, owners, log):
+    # another run (e.g. on a second server, working from the other end with --ids) may have done some of these since
+    # the work list was made: skip them
+    keys = [k for k in keys if not os.path.exists(part_path(args, k))]
+    if not keys:
+        return
     batch = {k: reqs[k] for k in keys}
     script = LEXES[args.lex]['script']
     attempt = 0
