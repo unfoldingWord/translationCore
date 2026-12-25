@@ -1210,7 +1210,8 @@ function getFilteredSubFolders(folderPath) {
 }
 
 /**
- * copies missing subfolders from source to destination
+ * copies bundled lexicons that are missing from destination, or that are newer than what is there. An installed lexicon may
+ *  be newer than the bundled one since it can be updated from DCS, and then the bundled one must not be put back.
  * @param {String} source
  * @param {String} destination
  * @param {String} languageId
@@ -1222,13 +1223,15 @@ function copyMissingSubfolders(source, destination, languageId) {
   sourceSubFolders.forEach((lexicon) => {
     let lexiconMissing = !destinationSubFolders.includes(lexicon);
     let latestVersion = null;
+    let installedVersion = null;
 
-    if (!lexiconMissing) { // if we have lexicon, make sure we have the latest version installed
+    if (!lexiconMissing) { // if we have lexicon, make sure it is at least as new as the bundled one
       latestVersion = ResourceAPI.getLatestVersionOfAnyOwner(path.join(source, lexicon));
+      installedVersion = ResourceAPI.getLatestVersionOfAnyOwner(path.join(destination, lexicon));
 
       if (latestVersion) {
-        const destinationVersionPath = path.join(destination, lexicon, path.basename(latestVersion));
-        lexiconMissing = !fs.existsSync(destinationVersionPath);
+        lexiconMissing = !installedVersion ||
+          (ResourceAPI.compareVersions(path.basename(latestVersion), path.basename(installedVersion)) > 0);
       }
     }
 
@@ -1238,8 +1241,7 @@ function copyMissingSubfolders(source, destination, languageId) {
       fs.copySync(sourcePath, destinationPath);
       LogHighlighted(`  Copied ${languageId} lexicon from static lexicons to user resources path.`);
     } else if (latestVersion) {
-      const destinationVersionPath = path.join(destination, lexicon, path.basename(latestVersion));
-      copyLexiconConfig(latestVersion, destinationVersionPath, languageId, lexicon);
+      copyLexiconConfig(latestVersion, installedVersion, languageId, lexicon);
     }
   });
 }
