@@ -6,8 +6,9 @@ import os from 'os';
 import path from 'path';
 import fs from 'fs-extra';
 import AdmZip from 'adm-zip';
+import axios from 'axios';
 import {
-  findBundledLexicons, parseManifest, updateAllLexicons, updateLexicon,
+  dcsSource, findBundledLexicons, parseManifest, updateAllLexicons, updateLexicon,
 } from '../../scripts/resources/updateLexicon';
 
 // use real files and zips in a temp folder
@@ -109,6 +110,48 @@ describe('parseManifest', () => {
     ['empty file', ''],
   ])('rejects an invalid manifest: %s', (name, manifest) => {
     expect(() => parseManifest(manifest)).toThrow('manifest.yaml');
+  });
+});
+
+describe('dcsSource.getCommit', () => {
+  const API = 'https://git.door43.org/api/v1/repos/unfoldingWord/en_ugl';
+  let get;
+
+  /** responses is { [url]: data }, any other url gets a 404 */
+  const mockDcs = responses => {
+    get = jest.spyOn(axios, 'get').mockImplementation(url => (responses[url] ?
+      Promise.resolve({ data: responses[url] }) :
+      Promise.reject(Object.assign(new Error('404'), { response: { status: 404 } }))));
+  };
+
+  const repo = { [API]: { owner: { login: 'unfoldingWord' }, default_branch: 'master' } };
+  const master = { [`${API}/git/commits/master`]: { sha: 'master-sha', created: '2026-12-25' } };
+
+  afterEach(() => get.mockRestore());
+
+  it('uses the latest release by default', async () => {
+    mockDcs({
+      ...repo, ...master,
+      [`${API}/releases/latest`]: { tag_name: 'v0.6' },
+      [`${API}/git/commits/v0.6`]: { sha: 'release-sha', created: '2026-12-24' },
+    });
+    expect(await dcsSource.getCommit('unfoldingWord/en_ugl')).toEqual({
+      sha: 'release-sha', date: '2026-12-24', owner: 'unfoldingWord', release: 'v0.6',
+    });
+  });
+
+  it('uses the release with the given tag', async () => {
+    mockDcs({
+      ...repo,
+      [`${API}/releases/tags/v0.5`]: { tag_name: 'v0.5' },
+      [`${API}/git/commits/v0.5`]: { sha: 'old-sha', created: '2017-04-17' },
+    });
+    expect(await dcsSource.getCommit('unfoldingWord/en_ugl', 'v0.5')).toMatchObject({ sha: 'old-sha', release: 'v0.5' });
+  });
+
+  it.each([undefined, 'master'])('does not fall back to master if there is no release (ref %s)', async (ref) => {
+    mockDcs({ ...repo, ...master });
+    expect(await dcsSource.getCommit('unfoldingWord/en_ugl', ref)).toBeNull();
   });
 });
 
@@ -254,7 +297,7 @@ describe('updateAllLexicons', () => {
     expect(results.map(({ repo, action }) => [repo, action])).toEqual([
       ['unfoldingWord/en_ugl', 'updated'],
       ['unfoldingWord/en_uhl', 'skipped'],
-      ['unfoldingWord/fr_ugl', 'not found'],
+      ['unfoldingWord/fr_ugl', 'no release found'],
       ['unfoldingWord/ru_ugl', 'failed'],
     ]);
     expect(listVersions('en', 'ugl')).toEqual(['v0.5_unfoldingWord']);

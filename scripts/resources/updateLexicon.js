@@ -1,6 +1,6 @@
 /**
  * This script updates the lexicons bundled in tcResources from the lexicon repos on DCS (git.door43.org).
- * Syntax: node scripts/resources/updateLexicon.js <path to resources> [<owner>/<repo>] [--ref=<branch|tag|commit>]
+ * Syntax: node scripts/resources/updateLexicon.js <path to resources> [<owner>/<repo>] [--ref=<release tag>]
  *            [--dry-run] [--check-content]
  *
  * - With a repo (e.g. unfoldingWord/en_ugl) it updates that lexicon, or adds it if there is none yet.
@@ -12,7 +12,9 @@
  * The source version is dublin_core.version in the repo's manifest.yaml. A lexicon is only updated if that is newer than
  *   the bundled version, because the app installs and uses the highest version.
  *
- * --ref            what to read from the repo, default is master
+ * Only releases are used, never a branch such as master.
+ *
+ * --ref            tag of the release to use (e.g. v0.6), default is the latest production release
  * --dry-run        show what would be updated, without writing anything
  * --check-content  also download lexicons that aren't newer, and warn if their content differs from the bundled content
  */
@@ -36,21 +38,24 @@ const REQUEST_TIMEOUT = 5 * 60 * 1000;
 /** reads repos from DCS (the tests use a substitute) */
 const dcsSource = {
   /**
-   * resolves a branch, tag or commit, so that everything is read from the same commit
+   * finds the commit of a release, so that everything is read from the same commit
    * @param {string} repo - e.g. unfoldingWord/en_ugl
-   * @param {string} ref
-   * @return {Promise<{sha: string, date: string, owner: string}|null>} null if repo or ref isn't found. DCS ignores case
-   *   in repo, so owner is the org name as DCS has it
+   * @param {string} [ref] - tag of the release, default is the latest production release
+   * @return {Promise<{sha: string, date: string, owner: string, release: string}|null>} null if there is no such repo or
+   *   release. DCS ignores case in repo, so owner is the org name as DCS has it
    */
   async getCommit(repo, ref) {
     try {
       const url = `${DCS_URL}/api/v1/repos/${repo}`;
-      const [{ data: repoData }, { data: commit }] = await Promise.all([
+      const releasePath = ref ? `tags/${encodeURIComponent(ref)}` : 'latest';
+      const [{ data: repoData }, { data: release }] = await Promise.all([
         axios.get(url, { timeout: REQUEST_TIMEOUT }),
-        axios.get(`${url}/git/commits/${encodeURIComponent(ref)}`, { timeout: REQUEST_TIMEOUT }),
+        axios.get(`${url}/releases/${releasePath}`, { timeout: REQUEST_TIMEOUT }),
       ]);
+      const tag = release.tag_name;
+      const { data: commit } = await axios.get(`${url}/git/commits/${encodeURIComponent(tag)}`, { timeout: REQUEST_TIMEOUT });
       return {
-        sha: commit.sha, date: commit.created, owner: repoData.owner.login,
+        sha: commit.sha, date: commit.created, owner: repoData.owner.login, release: tag,
       };
     } catch (e) {
       if (e.response && e.response.status === 404) {
@@ -322,25 +327,25 @@ function installLexicon(resourcesPath, lexicon, bundled) {
 }
 
 /**
- * updates one lexicon if the repo has a newer version
+ * updates one lexicon if the repo has a release with a newer version
  * @param {string} resourcesPath
  * @param {string} repo - e.g. unfoldingWord/en_ugl
  * @param {Object} options
- * @param {string} [options.ref]
+ * @param {string} [options.ref] - tag of the release, default is the latest production release
  * @param {boolean} [options.dryRun]
  * @param {boolean} [options.checkContent]
  * @param {Object} [options.source] - where to read repos from
  * @param {{languageId: string, lexiconId: string}} [options.expected] - the lexicon that the repo should have
- * @return {Promise<Object>} what was done: action is updated, would update, skipped or not found
+ * @return {Promise<Object>} what was done: action is updated, would update, skipped or no release found
  */
 async function updateLexicon(resourcesPath, repo, options = {}) {
   const {
-    ref = 'master', dryRun = false, checkContent = false, source = dcsSource, expected = null,
+    ref, dryRun = false, checkContent = false, source = dcsSource, expected = null,
   } = options;
   const commit = await source.getCommit(repo, ref);
 
   if (!commit) {
-    return { repo, action: 'not found' };
+    return { repo, action: 'no release found' };
   }
 
   const {
@@ -355,7 +360,7 @@ async function updateLexicon(resourcesPath, repo, options = {}) {
   const isNewer = !bundled || resourcesHelpers.compareVersions(version, bundled.folder) > 0;
   const folder = `v${version}${apiHelpers.OWNER_SEPARATOR}${commit.owner}`;
   const result = {
-    repo, commit: commit.sha, bundledFolder: bundled && bundled.folder, folder, action: 'skipped', warnings: [],
+    repo, release: commit.release, commit: commit.sha, bundledFolder: bundled && bundled.folder, folder, action: 'skipped', warnings: [],
   };
 
   if (!isNewer && !checkContent) {
@@ -437,13 +442,13 @@ function summarizeIds(ids) {
  */
 function printResult(result) {
   const {
-    repo, action, commit, bundledFolder, folder, count, added, changed, missing, warnings = [], error,
+    repo, action, release, commit, bundledFolder, folder, count, added, changed, missing, warnings = [], error,
   } = result;
   const versions = folder ? `: bundled ${bundledFolder || 'none'}, repo ${folder}` : '';
   console.log(`${repo}${versions} - ${action}`);
 
   if (commit) {
-    console.log(`  commit ${commit}`);
+    console.log(`  release ${release}, commit ${commit}`);
   }
 
   if (count) {
@@ -468,7 +473,7 @@ async function main(args) {
 
   if (!resourcesPath || extra.length || unknown.length || (repo && !/^[\w.-]+\/[\w.-]+$/.test(repo))) {
     console.error('Syntax: node scripts/resources/updateLexicon.js <path to resources> [<owner>/<repo>] ' +
-      '[--ref=<branch|tag|commit>] [--dry-run] [--check-content]');
+      '[--ref=<release tag>] [--dry-run] [--check-content]');
     return 1;
   }
 
@@ -494,7 +499,7 @@ async function main(args) {
   }
   results.forEach(printResult);
 
-  const failed = results.some(({ action }) => action === 'failed' || (repo && action === 'not found'));
+  const failed = results.some(({ action }) => action === 'failed' || (repo && action === 'no release found'));
   return failed ? 1 : 0;
 }
 
@@ -508,6 +513,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  dcsSource,
   findBundledLexicons,
   parseManifest,
   updateAllLexicons,
