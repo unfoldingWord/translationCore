@@ -114,6 +114,75 @@ UBS_LANGS = {
                   '- Keep line breaks (\\n) where the English has them.',
         domain_style='as a short category heading, in the plural where the English is plural',
     ),
+    # names follow the Smith & Van Dyck Bible, as in the earlier Arabic lexicons
+    'ar': dict(
+        name='Modern Standard Arabic (ar)', short='Arabic', bible='Arabic Bible (Smith & Van Dyck)',
+        names='Jerusalem -> أورشليم, Moses -> موسى, Joppa -> يافا, Canaan -> كنعان',
+        books='Job 41:16 -> أيوب 41:16, Gen 1:2 -> تكوين 1:2, 1 Sam 16:14 -> 1 صموئيل 16:14, Ps 23:1 -> مزمور 23:1; '
+              'keep the chapter and verse numbers exactly as they are',
+        phrases_uhl='"plural with plural meaning" -> "جمع بمعنى الجمع", "action by which" -> "الفعل الذي به", '
+                    '"causative action by which" -> "الفعل السببي الذي به", "state in which" -> "الحالة التي فيها", '
+                    '"process by which" -> "العملية التي بها", "causative process by which" -> "العملية السببية التي بها", '
+                    '"literally: ...; hence: ..." -> "حرفيًا: ...؛ ومن ثمّ: ...", "descendant of Esau" -> "من نسل عيسو", '
+                    '"inhabitant of Gilead" -> "من سكان جلعاد", "a reference to the speaker" -> "إشارة إلى المتكلم", '
+                    '"location" -> "موضع", "humans" -> "البشر", "deities" -> "الآلهة"',
+        phrases_ugl='"pertaining to the body" -> "متعلق بالجسد", "to cause someone to" -> "جعل شخصًا ...", "a marker of reason" -> '
+                    '"علامة على السبب", "(an idiom, literally: ...)" -> "(تعبير اصطلاحي، حرفيًا: ...)", "(a figurative extension of meaning '
+                    'of ἄγω)" -> "(امتداد مجازي لمعنى ἄγω)", "(derivative of λόγος)" -> "(مشتق من λόγος)", "the state of being poor" -> '
+                    '"حالة الفقر", "a person who" -> "الشخص الذي", "NT" -> "العهد الجديد", "OT" -> "العهد القديم"',
+        books_ugl='1 Corinthians 8:4 -> 1 كورنثوس 8:4, Galatians 4:8 -> غلاطية 4:8, John 1:1 -> يوحنا 1:1, Psalm 97:9 -> '
+                  'مزمور 97:9; keep the chapter and verse numbers exactly as they are',
+        glosses='verbs ("to pass", "to cause to pass", "to love") -> the dictionary form, the past tense in the third person '
+                'masculine singular ("عَبَرَ", "أَعْبَرَ", "أَحَبَّ"), never "أن تـ..." in the second person; nouns in the singular '
+                'unless the English is plural; "God" -> "الله", "Spirit" -> "الروح". In definitions, "to ..." -> "أن يـ... '
+                '(المرء)" in the third person ("to have love for someone" -> "أن يحبّ المرء شخصًا")',
+        extra='- Write Western digits (1, 2, 3), not Arabic-Indic digits (١، ٢، ٣); add vowel marks only where a word would '
+              'otherwise be ambiguous; do not transliterate English words into Arabic letters when Arabic has a word.',
+        extra_ugl='- Write Western digits (1, 2, 3), not Arabic-Indic digits (١، ٢، ٣); add vowel marks only where a word would '
+                  'otherwise be ambiguous; do not transliterate English words into Arabic letters when Arabic has a word.\n'
+                  '- English words in quotation marks (‘to set foot upon’, ‘my God’) are meanings or sample renderings: '
+                  'translate them into Arabic and keep the ‘ ’ marks.\n'
+                  '- Keep letters in brackets after Greek words ([a], [b]) and numbers in parentheses ((1), (2)) as they are. '
+                  'Keep titles of reference works and Bible versions (BDAG, RSV) and the names of languages written in '
+                  'Latin letters only if Arabic has no usual form.\n'
+                  '- Keep line breaks (\\n) where the English has them.',
+        domain_style='as a short category heading, in the plural where the English is plural',
+    ),
+    # names follow the Old Persian Version (ترجمه قدیم), as in the earlier Persian lexicons
+    'fa': dict(
+        name='Persian / Farsi (fa)', short='Persian', bible='Persian Bible (Old Persian Version, ترجمه قدیم)',
+        names='Jerusalem -> اورشلیم, Moses -> موسی, Joppa -> یافا, Canaan -> کنعان, Isaiah -> اشعیا',
+        books='Job 41:16 -> ایوب 41:16, Gen 1:2 -> پیدایش 1:2, 1 Sam 16:14 -> 1 سموئیل 16:14, Ps 23:1 -> مزامیر 23:1; '
+              'keep the chapter and verse numbers exactly as they are',
+        phrases_uhl='"plural with plural meaning" -> "جمع با معنای جمع", "action by which" -> "عملی که به وسیلهٔ آن", '
+                    '"causative action by which" -> "عمل سببی که به وسیلهٔ آن", "state in which" -> "حالتی که در آن", '
+                    '"process by which" -> "فرایندی که به وسیلهٔ آن", "causative process by which" -> "فرایند سببی که به '
+                    'وسیلهٔ آن", "literally: ...; hence: ..." -> "تحت‌اللفظی: ...؛ از این رو: ...", "descendant of Esau" -> '
+                    '"از نسل عیسو", "inhabitant of Gilead" -> "ساکن جلعاد", "a reference to the speaker" -> "اشاره به گوینده", '
+                    '"location" -> "مکان", "humans" -> "انسان‌ها", "deities" -> "خدایان"',
+        phrases_ugl='"pertaining to the body" -> "مربوط به بدن", "to cause someone to" -> "کسی را به ... واداشتن", "a marker of '
+                    'emphasis" -> "نشانهٔ تأکید", "(an idiom, literally: ...)" -> "(اصطلاح، تحت‌اللفظی: ...)", "(a figurative '
+                    'extension of meaning of ἄγω)" -> "(گسترش مجازی معنای ἄγω)", "(derivative of λόγος)" -> "(مشتق از λόγος)", '
+                    '"the state of being poor" -> "حالت فقیر بودن", "a person who" -> "کسی که", "NT" -> "عهد جدید", '
+                    '"OT" -> "عهد عتیق"',
+        books_ugl='1 Corinthians 8:4 -> 1 قرنتیان 8:4, Galatians 4:8 -> غلاطیان 4:8, John 1:1 -> یوحنا 1:1, Psalm 97:9 -> '
+                  'مزامیر 97:9; keep the chapter and verse numbers exactly as they are',
+        glosses='verbs ("to pass", "to cause to pass") -> the infinitive ("گذشتن", "عبور دادن"); nouns in the singular unless '
+                'the English is plural; "God" -> "خدا", "Spirit" -> "روح"',
+        extra='- Write Western digits (1, 2, 3), not Persian digits (۱، ۲، ۳); use the Persian letters ی and ک (not ي and ك) and '
+              'the zero-width non-joiner where Persian spelling needs it (می‌شود, کتاب‌ها); do not transliterate English words '
+              'into Persian letters when Persian has a word.',
+        extra_ugl='- Write Western digits (1, 2, 3), not Persian digits (۱، ۲، ۳); use the Persian letters ی and ک (not ي and ك) and '
+                  'the zero-width non-joiner where Persian spelling needs it (می‌شود, کتاب‌ها); do not transliterate English words '
+                  'into Persian letters when Persian has a word.\n'
+                  '- English words in quotation marks (‘to set foot upon’, ‘my God’) are meanings or sample renderings: '
+                  'translate them into Persian and keep the ‘ ’ marks.\n'
+                  '- Keep letters in brackets after Greek words ([a], [b]) and numbers in parentheses ((1), (2)) as they are. '
+                  'Keep titles of reference works and Bible versions (BDAG, RSV) and the names of languages written in '
+                  'Latin letters only if Persian has no usual form.\n'
+                  '- Keep line breaks (\\n) where the English has them.',
+        domain_style='as a short category heading, in the plural where the English is plural',
+    ),
 }
 
 PROMPT = """You translate entries of a dictionary of {dictionary} from English into {name} for Bible translators.
