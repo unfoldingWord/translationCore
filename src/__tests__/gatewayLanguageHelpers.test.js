@@ -331,6 +331,24 @@ describe('Test getGatewayLanguageList() for WA',()=>{
       expect(languages.length).toEqual(2);
     });
 
+    test.each([
+      ['v0.5_unfoldingWord', 2],
+      [null, 1], // no lexicon version
+    ])('should accept a lexicon from any org: %s', (version, expectedLanguages) => {
+      const copyFiles = ['en/bibles/ult/v12.1_Door43-Catalog', 'en/translationHelps/translationWords', 'el-x-koine/bibles/ugnt'];
+      fs.__loadFilesIntoMockFs(copyFiles, testResourcePath, USER_RESOURCES_PATH);
+      fakeResourceByCopying(USER_RESOURCES_PATH, 'en/bibles/ult/v12.1_Door43-Catalog', 'hi/bibles/ulb/v12.1_Door43-Catalog');
+      const lexiconPath = path.join(USER_RESOURCES_PATH, 'en/lexicons/ugl');
+      fs.ensureDirSync(lexiconPath);
+
+      if (version) {
+        fs.outputJsonSync(path.join(lexiconPath, version, 'content', '1.json'), {});
+      }
+
+      const languages = gatewayLanguageHelpers.getGatewayLanguageList('tit', toolName);
+      expect(languages.length).toEqual(expectedLanguages);
+    });
+
     test('should return English for Joel', () => {
       const copyFiles = ['en/bibles/ult/v12.1_Door43-Catalog', 'en/translationHelps/translationWords', 'hbo/bibles/uhb'];
       fs.__loadFilesIntoMockFs(copyFiles, testResourcePath, USER_RESOURCES_PATH);

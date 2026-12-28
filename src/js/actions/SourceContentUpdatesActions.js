@@ -36,6 +36,7 @@ import { confirmOnlineAction } from './OnlineModeConfirmActions';
 import * as SettingsActions from './SettingsActions';
 // constants
 const SourceContentUpdater = new sourceContentUpdater();
+const LEXICON_CONFIG = { includeLexicons: true }; // the updater only includes lexicons if asked to
 
 /**
  * Resets the state of the source content updates reducer.
@@ -160,7 +161,7 @@ export function downloadSourceContentUpdates(resourcesToDownload, refreshUpdates
         }));
 
       if (refreshUpdates) {
-        const localResourceList = apiHelpers.getLocalResourceList(USER_RESOURCES_PATH);
+        const localResourceList = apiHelpers.getLocalResourceList(USER_RESOURCES_PATH, LEXICON_CONFIG);
         const resourcesNotDownloaded = resourcesToDownload.filter(resourceToDownload => {
           const downloadVersion = 'v' + resourceToDownload.version;
           const matchedResource = localResourceList.find(existingResource => {
@@ -175,6 +176,7 @@ export function downloadSourceContentUpdates(resourcesToDownload, refreshUpdates
         resourcesToDownload = resourcesNotDownloaded; // only download resources still missing
         const latestManifestKey = { Bible: { 'usfm-js': USFMJS_VERSION } };
         const config = {
+          ...LEXICON_CONFIG,
           filterByOwner: null,
           latestManifestKey,
           stage: preRelease ? 'preprod' : null,
@@ -444,9 +446,10 @@ export function getListOfSourceContentToUpdate(closeSourceContentDialog, preRele
 
     if (navigator.onLine) {
       dispatch(openAlertDialog(translate('updates.checking_for_source_content_updates'), true));
-      const localResourceList = apiHelpers.getLocalResourceList(USER_RESOURCES_PATH);
+      const localResourceList = apiHelpers.getLocalResourceList(USER_RESOURCES_PATH, LEXICON_CONFIG);
       const latestManifestKey = { Bible: { 'usfm-js': USFMJS_VERSION } };
       const config = {
+        ...LEXICON_CONFIG,
         filterByOwner: null,
         latestManifestKey,
         stage: preRelease ? 'preprod' : null,

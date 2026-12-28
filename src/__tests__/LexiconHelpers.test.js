@@ -24,6 +24,13 @@ describe('LexiconHelpers', () => {
     expect(LexiconHelpers.getLexiconData(lexiconId, entryId)).toEqual(expectedResult);
   });
 
+  test('LexiconHelpers.getLexiconData uses the newest version from any org', () => {
+    const lexiconPath = path.join(env.home(), 'translationCore', 'resources', 'en', 'lexicons', 'ugl');
+    fs.outputJsonSync(path.join(lexiconPath, 'v0.4_Door43-Catalog', 'content', '1.json'), { brief: 'old' });
+    fs.outputJsonSync(path.join(lexiconPath, 'v0.5_unfoldingWord', 'content', '1.json'), { brief: 'new' });
+    expect(LexiconHelpers.getLexiconData('ugl', '1')).toEqual({ ugl: { 1: { brief: 'new' } } });
+  });
+
   test('LexiconHelpers.getLexiconData loads lexicon data for v0.1 resource', () => {
     const languageId = 'en';
     const resourceVersion = 'v0.1_Door43-Catalog';
