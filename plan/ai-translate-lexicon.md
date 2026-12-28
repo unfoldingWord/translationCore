@@ -375,7 +375,7 @@ Russian: `test_org/ru_ugl` and `test_org/ru_uhl`, built the same way in `temp/ru
 154 entries translated again and 58 fixed by hand, not yet reviewed by a Russian speaker. Content
 matches the tcResources zips. Initial commits `9b37838` (ugl), `d16df17` (uhl); `master` on DCS matches.
 
-### Step 7. UBS lexicons: retranslate from en_uhl 0.3 and en_ugl 0.6 (ru done 2026-12-24, hi done 2026-12-25)
+### Step 7. UBS lexicons: retranslate from en_uhl 0.3 and en_ugl 0.6 (ru done 2026-12-24, hi done 2026-12-25, ar and fa built 2026-12-26)
 
 The English lexicons were converted to the UBS dictionaries:
 [unfoldingWord/en_uhl](https://git.door43.org/unfoldingWord/en_uhl) 0.3 (UBS Dictionary of Biblical
@@ -405,6 +405,8 @@ uses new scripts.
 **Work folders** (gitignored): `temp/ru_uhl_ubs/`, `temp/ru_ugl_ubs/` (`src/` en repo clone, `out-ru/content/`,
 `domains-ru.json`, `check/` review scripts and results, `backup/<fix>/` the files before each fix, `build/`);
 `temp/hi_uhl_ubs/`, `temp/hi_ugl_ubs/`, `temp/hi_run.sh` for Hindi.
+`temp/ar_uhl_ubs/`, `temp/ar_ugl_ubs/`, `temp/fa_uhl_ubs/`, `temp/fa_ugl_ubs/` for Arabic and Persian; their
+shared scripts are in `temp/` (listed below).
 
 **Russian, what was done:**
 - Translated Hebrew (8,977 items with senses; run started 2026-12-23 11:48) and Greek (5,549; 2026-12-23 17:36 to
@@ -479,6 +481,44 @@ uses new scripts.
 - Needs a Hindi reviewer most: postpositions and pronouns in Sonnet's fixes, domain labels, group-name forms
   (गोत्र for non-Israelite tribes, gentilics such as मादी).
 
+**Arabic and Persian, what was done (2026-12-25/26):**
+- Translated with Hy-MT3 on both servers, then reviewed with Sonnet (flagged entries and a sample of 80 per
+  lexicon; Persian Greek: flagged 115 in three parts, 175 fixes in 104 entries).
+- Retranslation in batches often copied English glosses unchanged. Retrying each entry alone
+  (`--max-entries 1`, `temp/ar_retry2.sh`) fixed most; Sonnet translated the rest (Arabic Hebrew 29 glosses,
+  Arabic Greek 182, Persian Greek 75).
+- Original-language words corrupted by the model (Arabic letters mixed into Greek/Hebrew, one-letter prefixes
+  like وَ glued on) restored from the English with `temp/restore_ol.py <lang> <lex> [--apply]`: Arabic Greek 31,
+  Persian Hebrew 1, Persian Greek 67. Left: source typos in en_ugl (2917, 2919, 2920 κρίνωκρίσις; 2185
+  ἐφικνέομαιφθάνω), worth reporting upstream.
+- Names from public-domain Bibles on eBible.org: Smith & Van Dyck (`arb-vd`) and Old Persian Version (`pesOPV`),
+  with `temp/names_bible.py --lang ar|fa --lex uhl|ugl [--apply]`. Clear matches were accepted automatically
+  (similarity >= 0.8 and 0.15 ahead of any other word in the verses, gentilics excluded); 15 Sonnet agents
+  reviewed the rest with the verses. Overrides in `check/names-<lang>-<lex>-override.json` keep
+  transliterations where the Bible translates a name (Ebenezer, Orion), reject wrong people (Toah -> Noah,
+  Jether -> Jethro), and keep the textual-variant (u*) names. Changes with very different spellings were set
+  aside and triaged: 117 accepted, 44 rejected. Entries changed: Arabic Hebrew 1,833, Greek 330; Persian
+  Hebrew 2,027, Greek 363. Glosses only; names in definitions keep the model's spelling. YHWH is kept in
+  Persian glosses.
+- 23 entries the model never produced (Arabic Hebrew 7 including היה and נתן, Arabic Greek 11, Persian 5) were
+  translated by Sonnet (`check/missing-requests.json`, `missing-sonnet*.json`, `temp/apply_missing.py`).
+- English words left in definitions, comments and notes: `temp/english_words.py` lists fields with Latin
+  letters, filtered to dictionary words; Sonnet fixed 165 fields (`temp/cleanup/english-*`,
+  `temp/apply_english.py`), keeping species names, sources (TEV, HALOT) and comments about English words.
+- Characters (`temp/odd_chars.py`, `temp/fix_chars.py`): CJK characters (4808, 1722), Persian ی/ک in Arabic
+  and Arabic ي/ك in Persian, Persian digits, „…“ -> «…»; 31 entries.
+- Domain names (`temp/domains_review.py` lists each label with example glosses): Sonnet corrected Arabic
+  Hebrew 293 of 386, Greek 523 of 732; Persian Hebrew 305, Greek 564 (wrong plurals such as الوفورات,
+  wrong senses such as Bear -> "bears"); one rendering per English word across both lexicons.
+- Entries without senses from the ar/fa 0.1 repos; the same 23 Hebrew Strong's entries as for Hindi got new
+  briefs (`check/strongs_<lang>_hand.json`), Greek u32 its note (`check/hand_ugl.json`).
+- Built with `temp/build_arfa.sh <uhl version> <ugl version>` as ar_uhl/fa_uhl 0.3 and ar_ugl/fa_ugl 0.4
+  (author); `verify_build.py` passed for all four. Copied into `temp/uw/{ar,fa}_{uhl,ugl}` (on `master`, not
+  committed) with an English README.md, README.ar.md / README.fa.md and a translated LICENSE (marked as a
+  translation of the English), all written by Claude.
+- Needs a native reviewer most: the Sonnet-written entries and briefs, doubtful domain labels (Change,
+  Non-Whole, Play), names where the Bible has two spellings, built gentilics, the README and LICENSE wording.
+
 **Lessons:**
 - The answer check must also catch text copied unchanged: an untranslated gloss has no "new" Latin words.
 - Replace whole phrases, not single words, when fixing a term in Russian: "любую ссылку" ->
@@ -494,6 +534,12 @@ uses new scripts.
 - Check book names in references against the target Bible's own book headers (USFM `\h`), and check case
   after postpositions (Hindi oblique) with a regex across the whole lexicon.
 - Name matching needs the verses and a reviewer, not spelling similarity alone.
+- Retranslating in batches copies English glosses; send such entries one at a time (`--max-entries 1`).
+- Agents that share the scratchpad overwrite each other's files: give each its own folder.
+- Every Sonnet agent writes only its own output file; apply with a script that changes a field only if it
+  still holds the text the agent saw.
+- When fixes from different passes touch the same fields, compare after normalizing (`apply_english.py`
+  compares after `fix_chars.py`'s letter mapping), or later fixes are skipped as "changed since".
 
 ## 3. Risks
 
@@ -611,3 +657,7 @@ uses new scripts.
   to IRV, गोत्र for Israel's tribes, book names, NT case and apparatus fixed; hi_uhl 0.3 and hi_ugl 0.3 built
   and copied into `temp/uw/hi_*` (branch `updated-with-UBS-content`, not committed). Russian Greek names
   changed to Synodal (146) after an RLOB trial was reverted.
+- 2026-12-25/26: Arabic and Persian UBS round: Hy-MT3 on both servers, Sonnet review, single-entry retries,
+  original-language words restored, names to Smith & Van Dyck / Old Persian Version, missing entries,
+  English words, characters and domain names fixed; ar/fa uhl 0.3 and ugl 0.4 built and copied into
+  `temp/uw/{ar,fa}_*` (not committed).
