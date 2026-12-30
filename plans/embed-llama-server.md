@@ -1,6 +1,6 @@
 # Plan: Embed llama-server in GitHub builds (all architectures)
 
-Status: draft, updated 2026-11-23. Sizes measured from llama.cpp release `b12651`.
+Status: draft, updated 2026-12-30 (memory limits, step 3a). Sizes measured from llama.cpp release `b12651`.
 
 ## Decisions
 
@@ -177,6 +177,46 @@ Original design notes:
   Expose them through `electronite/preloadAiApi.js`.
 - The current OpenAI-compatible client (`electronite/queryAiApisFromMainProcess.js`) then just points at
   `http://127.0.0.1:<port>`. Prompt-prefix caching already works with llama-server.
+
+### 3a. Memory limits (`electronite/memoryLimits.js`) — implemented
+Status: committed on `feature-mcleanb-llama-memory-limits` (`8be5ac380`), not merged yet.
+
+Why: with no context limit, llama-server took as much of the model's maximum context as fit in memory. The uW 4B
+model (262,144 tokens) used 19 GB on a 32 GB Mac.
+
+- **Budget at each server start:** 25% of total memory or 50% of available memory, whichever is less, minus the
+  largest installed model and 0.5 GiB of overhead. It's a target, not a hard cap.
+  - Context (`--ctx-size`): 8192 tokens if they fit in half of what's left, otherwise 4096.
+  - Prompt cache (`--cache-ram`): 256 to 1024 MiB (llama-server's default is 8192).
+  - Available memory comes from `vm_stat` on macOS and `MemAvailable` on Linux. `os.freemem()` is far too low there.
+- **Memory needed for 8192 tokens**, by largest installed model (both are required):
+
+  | Largest model | Total | Available |
+  |---|---|---|
+  | uW 0.6B | 12.8 GiB | 6.4 GiB |
+  | uW 1.7B | 15.7 GiB | 7.8 GiB |
+  | uW 4B | 21.8 GiB | 10.9 GiB |
+
+- **Why no more than 8192:** the longest prompt tested (Esther 8:9 in Hindi with 10 previous translations) was about
+  1,650 tokens, and answers are limited to 2,048. More context could push part of the 1.7B model off a 4 GB GPU.
+- **Idle unload (`--sleep-idle-seconds`):** after 15 minutes without a request, or 5 if under 2 GiB was available at
+  the start. It's fixed until the server restarts. A `sleeping` model still counts as the one in use.
+- **Low-memory alert:** starting with under 2 GiB available shows a warning in tC, at most once per session.
+- **Model recommendation:** under 7 GiB of memory (for 8 GB computers that report less), no model is recommended, but
+  they can still be downloaded. A dedicated GPU with 3.5 GiB or more (4 GB cards) gets the 1.7B model whatever the
+  memory. Smaller cards don't count, but llama-server still uses them.
+- `start({ contextSize, cacheRamMiB, idleUnloadSeconds })` overrides the limits.
+- **Measured (M1 Pro, 32 GB, b12651, 8192 tokens), not counting the model file:** 0.6B 0.98 GB, 1.7B 0.98 GB, 4B
+  1.24 GB. With the 1.7B model, idle unload took the process from 2.2 GB to 0.14 GB, and the next request took
+  about 1 s.
+
+Still to test:
+- [ ] Both messages in the running app (only unit tested).
+- [ ] 0.6B on an 8 GB Windows PC: speed, and whether 7 GiB and 2 GiB are the right cutoffs.
+- [ ] 1.7B on a 4 GB dedicated GPU: check in the log that all layers are on the GPU.
+- [ ] Linux and Windows with a real server.
+- [ ] Thinking mode and large batches with 4096 and 8192 tokens; long answers could be cut off.
+- [ ] Whether 8 GB Macs show the low-memory alert too often.
 
 ### 4. Model management (separate piece of work)
 - Download a GGUF model into the user data folder, with progress and resume. The existing download manager
