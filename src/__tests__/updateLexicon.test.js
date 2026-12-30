@@ -65,11 +65,12 @@ function getArchive(name, entries, { contentPath = 'ugl/v0/content', index = nul
   return zip.toBuffer();
 }
 
-/** substitute for DCS: repos is { [repo]: { manifest, archive } } */
+/** substitute for DCS: repos is { [repo]: { manifest, archive, release } }, release is by default the manifest's version */
 function getSource(repos) {
   return {
     getCommit: jest.fn(repo => Promise.resolve(repos[repo] ? {
       sha: 'abc123', date: '2026-12-23T18:14:30Z', owner: repo.split('/')[0],
+      release: repos[repo].release || `v${parseManifest(repos[repo].manifest).version}`,
     } : null)),
     getManifest: jest.fn(repo => Promise.resolve(repos[repo].manifest)),
     getArchive: jest.fn(repo => Promise.resolve(repos[repo].archive)),
@@ -106,7 +107,6 @@ describe('parseManifest', () => {
   });
 
   it.each([
-    ['version', getManifest('en', 'ugl', 'latest')],
     ['language', getManifest('../en', 'ugl', '1')],
     ['lexicon', getManifest('en', 'tn', '1')],
     ['empty file', ''],
@@ -222,6 +222,41 @@ describe('updateLexicon', () => {
     expect(result.action).toEqual('skipped');
     expect(source.getArchive).not.toHaveBeenCalled();
     expect(listVersions('en', 'ugl')).toEqual(['v0.4_Door43-Catalog']);
+  });
+
+  it.each([
+    ['0.4', '0.4'],
+    ['latest', 'latest'],
+    ['', 'missing'],
+  ])('uses the version of the release tag, and warns if the manifest has "%s"', async (manifestVersion, shown) => {
+    addBundled('en', 'ugl', 'v0.4_unfoldingWord', OLD_ENTRIES, { 'format.json': { format: 2 } });
+    const manifest = getManifest('en', 'ugl', manifestVersion);
+    const source = getSource({
+      'unfoldingWord/en_ugl': {
+        manifest, archive: getArchive('en_ugl', NEW_ENTRIES), release: 'v0.4.1',
+      },
+    });
+
+    const result = await updateLexicon(resourcesPath, 'unfoldingWord/en_ugl', { source });
+
+    expect(result).toMatchObject({ action: 'updated', folder: 'v0.4.1_unfoldingWord' });
+    expect(result.warnings).toEqual([`dublin_core.version in manifest.yaml is ${shown}, but the release is v0.4.1`]);
+    expect(listVersions('en', 'ugl')).toEqual(['v0.4.1_unfoldingWord']);
+  });
+
+  it('warns about the manifest version when it skips too', async () => {
+    addBundled('en', 'ugl', 'v0.5_unfoldingWord', OLD_ENTRIES, { 'format.json': { format: 2 } });
+    const source = getSource({ 'unfoldingWord/en_ugl': { manifest: getManifest('en', 'ugl', '0.6'), release: 'v0.5' } });
+    const result = await updateLexicon(resourcesPath, 'unfoldingWord/en_ugl', { source });
+    expect(result.action).toEqual('skipped');
+    expect(result.warnings).toHaveLength(1);
+  });
+
+  it('rejects a release tag that is not a version', async () => {
+    addBundled('en', 'ugl', 'v0.4_unfoldingWord');
+    const source = getSource({ 'unfoldingWord/en_ugl': { manifest: getManifest('en', 'ugl', '0.5'), release: 'v0.5-rc1' } });
+    await expect(updateLexicon(resourcesPath, 'unfoldingWord/en_ugl', { source })).rejects.toThrow('v0.5-rc1');
+    expect(listVersions('en', 'ugl')).toEqual(['v0.4_unfoldingWord']);
   });
 
   it('compares versions as numbers', async () => {

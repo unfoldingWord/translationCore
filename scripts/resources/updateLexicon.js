@@ -9,8 +9,9 @@
  *
  * The new folder is named for the version and org of the repo, e.g. v0.5_unfoldingWord. It replaces the older versions,
  *   whichever org they are from.
- * The source version is dublin_core.version in the repo's manifest.yaml. A lexicon is only updated if that is newer than
- *   the bundled version, because the app installs and uses the highest version. The same version is also updated if it was
+ * The source version is the tag of the release (e.g. v0.6), as in the app's "Check for content updates". There is a warning
+ *   if dublin_core.version in the repo's manifest.yaml is different. A lexicon is only updated if the source is newer than the
+ *   bundled version, because the app installs and uses the highest version. The same version is also updated if it was
  *   bundled in an older format (format.json, see LEXICON_FORMAT in tc-source-content-updater), with less of each entry.
  *
  * Only releases are used, never a branch such as master.
@@ -85,7 +86,8 @@ const dcsSource = {
 /**
  * gets what we need from a lexicon's manifest.yaml
  * @param {string} manifestText
- * @return {{languageId: string, lexiconId: string, version: string, contentPath: string}}
+ * @return {{languageId: string, lexiconId: string, version: string, contentPath: string}} version is only to check against
+ *   the release tag, and is empty if there is none
  */
 function parseManifest(manifestText) {
   const manifest = yaml.parse(manifestText) || {};
@@ -102,10 +104,6 @@ function parseManifest(manifestText) {
     throw new Error(`manifest.yaml dublin_core.identifier should be one of ${LEXICON_IDS.join(', ')}, but is ${core.identifier}`);
   }
 
-  if (!/^\d+(\.\d+){0,2}$/.test(version)) {
-    throw new Error(`manifest.yaml has an invalid dublin_core.version: ${core.version}`);
-  }
-
   const project = (manifest.projects || []).find(({ identifier }) => getLexiconId(identifier) === lexiconId);
 
   if (!project || !project.path) {
@@ -114,6 +112,20 @@ function parseManifest(manifestText) {
   return {
     languageId, lexiconId, version, contentPath: path.posix.normalize(project.path).replace(/\/$/, ''),
   };
+}
+
+/**
+ * gets the version of a release from its tag
+ * @param {string} tag - e.g. v0.6
+ * @return {string} e.g. 0.6
+ */
+function getReleaseVersion(tag) {
+  const match = /^v?(\d+(\.\d+){0,2})$/i.exec(tag || '');
+
+  if (!match) {
+    throw new Error(`The release tag should be a version such as v0.6, but is ${tag}`);
+  }
+  return match[1];
 }
 
 /**
@@ -345,8 +357,9 @@ async function updateLexicon(resourcesPath, repo, options = {}) {
     return { repo, action: 'no release found' };
   }
 
+  const version = getReleaseVersion(commit.release);
   const {
-    languageId, lexiconId, version, contentPath,
+    languageId, lexiconId, version: manifestVersion, contentPath,
   } = parseManifest(await source.getManifest(repo, commit.sha));
 
   if (expected && (expected.languageId !== languageId || expected.lexiconId !== lexiconId)) {
@@ -360,6 +373,10 @@ async function updateLexicon(resourcesPath, repo, options = {}) {
   const result = {
     repo, release: commit.release, commit: commit.sha, bundledFolder: bundled && bundled.folder, folder, action: 'skipped', warnings: [],
   };
+
+  if (manifestVersion !== version) {
+    result.warnings.push(`dublin_core.version in manifest.yaml is ${manifestVersion || 'missing'}, but the release is ${commit.release}`);
+  }
 
   if (!isNewer && !checkContent) {
     return result;
