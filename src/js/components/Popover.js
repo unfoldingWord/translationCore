@@ -14,6 +14,8 @@ const defaultTitleStyle = {
 
 const defaultBodyStyle = { padding: '10px 0 15px 0' };
 
+const scrollStyle = { maxHeight: 'calc(100vh - 100px)', overflowY: 'auto' }; // leaves room for the title
+
 /**
  * apply styles to defaultStyles
  * @param {object} style
@@ -68,10 +70,12 @@ class PopoverComponent extends Component {
               }}
               onClick={onClosePopover} />
           </div>
-          <Divider />
-          <span style={bodyStyle_}>
-            {bodyText}
-          </span>
+          {title && <Divider />}
+          <div style={scrollStyle}>
+            <span style={bodyStyle_}>
+              {bodyText}
+            </span>
+          </div>
         </Popover>
       </div>
     );

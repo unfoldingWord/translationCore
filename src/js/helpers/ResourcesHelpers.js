@@ -10,6 +10,7 @@ import {
   getOtherTnsOLVersions,
   resourcesDownloadHelpers,
   resourcesHelpers,
+  lexiconHelpers,
 } from 'tc-source-content-updater';
 // actions
 import {
@@ -1212,6 +1213,7 @@ function getFilteredSubFolders(folderPath) {
 /**
  * copies bundled lexicons that are missing from destination, or that are newer than what is there. An installed lexicon may
  *  be newer than the bundled one since it can be updated from DCS, and then the bundled one must not be put back.
+ *  The same version is replaced if it was installed in an older format, which has less of each entry.
  * @param {String} source
  * @param {String} destination
  * @param {String} languageId
@@ -1232,6 +1234,12 @@ function copyMissingSubfolders(source, destination, languageId) {
       if (latestVersion) {
         lexiconMissing = !installedVersion ||
           (ResourceAPI.compareVersions(path.basename(latestVersion), path.basename(installedVersion)) > 0);
+
+        if (!lexiconMissing && path.basename(latestVersion) === path.basename(installedVersion) &&
+          lexiconHelpers.getLexiconFormat(installedVersion) < lexiconHelpers.getLexiconFormat(latestVersion)) {
+          fs.removeSync(installedVersion);
+          lexiconMissing = true;
+        }
       }
     }
 
