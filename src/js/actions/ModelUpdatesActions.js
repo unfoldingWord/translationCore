@@ -1,5 +1,7 @@
 import React from 'react';
-import { getTranslate } from '../selectors';
+import fs from 'fs-extra';
+import path from 'path-extra';
+import { getProjectSaveLocation, getTranslate } from '../selectors';
 import { openAlertDialog, closeAlertDialog } from './AlertModalActions';
 
 /**
@@ -94,6 +96,68 @@ export function showLowMemoryWarning({ availableMemory }) {
     }
     lowMemoryWarningShown = true;
     dispatch(openAlertDialog(getTranslate(getState())('updates.low_available_memory', { memory: formatBytes(availableMemory) })));
+  };
+}
+
+/**
+ * Turns AI suggestions off in the checking tools' saved settings when they use the bundled llama-server and little
+ * memory is available. Call it before a checking tool opens, because it reads the settings then. They stay off
+ * until the user checks "Use AI Suggestions" in a tool. Does nothing while the server is in use: then the user has
+ * already chosen to use AI, and the loaded model takes up memory itself. Never throws.
+ * @return {function} thunk that resolves to the available memory in bytes if AI was turned off, otherwise null
+ */
+export function disableAiOnLowMemory() {
+  return async (dispatch, getState) => {
+    try {
+      const localServer = window.AiAPIs?.localServer;
+      const projectSaveLocation = getProjectSaveLocation(getState());
+
+      if (typeof localServer?.getMemoryStatus !== 'function' || !projectSaveLocation) {
+        return null;
+      }
+
+      // the same file as getSettingsPath() in checking-tool-wrapper
+      const settingsPath = path.join(projectSaveLocation, '../..', 'checking_settings.json');
+
+      if (!fs.existsSync(settingsPath)) {
+        return null; // AI suggestions are off until the user turns them on
+      }
+
+      const settings = fs.readJsonSync(settingsPath);
+      // the tools use the local server when `llmUseLocalServer` was never saved
+      const usesLocalAi = settings && settings.suggestionsEnabled !== false && settings.llmSuggestionsEnabled &&
+        settings.llmUseLocalServer !== false;
+
+      if (!usesLocalAi) {
+        return null;
+      }
+
+      const memory = await localServer.getMemoryStatus();
+
+      if (!memory || !memory.available || memory.inUse || !memory.low) {
+        return null;
+      }
+
+      fs.outputJsonSync(settingsPath, { ...settings, llmSuggestionsEnabled: false }, { spaces: 2 });
+      console.log('disableAiOnLowMemory() - turned AI suggestions off', memory);
+      return memory.availableMemory;
+    } catch (e) {
+      console.warn('disableAiOnLowMemory() - could not check the memory', e);
+      return null;
+    }
+  };
+}
+
+/**
+ * Tells the user that disableAiOnLowMemory() turned AI suggestions off, and how to turn them on again. The warning
+ * for starting the server with little memory isn't needed after this.
+ * @param {number} availableMemory - bytes
+ * @return {function} thunk
+ */
+export function showAiTurnedOff(availableMemory) {
+  return (dispatch, getState) => {
+    lowMemoryWarningShown = true;
+    dispatch(openAlertDialog(getTranslate(getState())('updates.ai_turned_off_low_memory', { memory: formatBytes(availableMemory) })));
   };
 }
 

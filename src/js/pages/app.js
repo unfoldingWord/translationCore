@@ -58,6 +58,7 @@ if (window && (!window.lmStudio || !window.AiAPIs)) {
     stop: () => ipcRenderer.invoke('ai-apis:local-server-stop'),
     getStatus: () => ipcRenderer.invoke('ai-apis:local-server-status'),
     getHardware: () => ipcRenderer.invoke('ai-apis:local-server-hardware'),
+    getMemoryStatus: () => ipcRenderer.invoke('ai-apis:local-server-memory'),
     getModels: () => ipcRenderer.invoke('ai-apis:local-server-models'),
   });
 

@@ -478,6 +478,23 @@ class LlamaServerManager {
   }
 
   /**
+   * For deciding whether to start using AI (disableAiOnLowMemory() in src/js/actions/ModelUpdatesActions.js).
+   * @return {{available: boolean, inUse: boolean, totalMemory: number, availableMemory: number, low: boolean}}
+   *   `available` - llama-server is bundled for this machine, `inUse` - it's running or starting, `low` - there's
+   *   less than LOW_AVAILABLE_MEMORY available. The memory is in bytes.
+   */
+  getMemoryStatus() {
+    const { totalMemory, availableMemory } = this.getMemoryFn();
+    return {
+      available: this.isAvailable(),
+      inUse: this.state === 'running' || this.state === 'starting',
+      totalMemory,
+      availableMemory,
+      low: availableMemory < LOW_AVAILABLE_MEMORY,
+    };
+  }
+
+  /**
    * @return {Promise<object>} getHardware() plus `gpus`, from listGpus()
    */
   async getHardwareWithGpus() {

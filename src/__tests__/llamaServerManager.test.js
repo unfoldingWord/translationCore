@@ -371,6 +371,23 @@ describe('LlamaServerManager', () => {
     await manager.stop();
   });
 
+  test('getMemoryStatus tells whether memory is low and the server is in use', async () => {
+    const GIB = 1024 ** 3;
+    let availableMemory = 1.9 * GIB;
+    const { spawnFn } = makeFakeSpawn();
+    const manager = makeManager({ spawnFn, getMemoryFn: () => ({ totalMemory: 8 * GIB, availableMemory }) });
+
+    expect(manager.getMemoryStatus()).toEqual({
+      available: true, inUse: false, totalMemory: 8 * GIB, availableMemory, low: true,
+    });
+
+    availableMemory = 2 * GIB;
+    await manager.start();
+    expect(manager.getMemoryStatus()).toEqual(expect.objectContaining({ inUse: true, low: false }));
+    await manager.stop();
+    expect(manager.getMemoryStatus().inUse).toBe(false);
+  });
+
   test('getClientOptions keeps using a model that is sleeping (unloaded while idle)', async () => {
     const { spawnFn } = makeFakeSpawn({
       models: [

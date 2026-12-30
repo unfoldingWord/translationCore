@@ -202,6 +202,9 @@ model (262,144 tokens) used 19 GB on a 32 GB Mac.
 - **Idle unload (`--sleep-idle-seconds`):** after 15 minutes without a request, or 5 if under 2 GiB was available at
   the start. It's fixed until the server restarts. A `sleeping` model still counts as the one in use.
 - **Low-memory alert:** starting with under 2 GiB available shows a warning in tC, at most once per session.
+- **AI off when a checking tool opens with low memory:** with under 2 GiB available, tC turns off AI suggestions in the
+  saved settings before the tool opens, and says so. They stay off until the user checks "Use AI Suggestions". Not for
+  a remote AI server, or while llama-server is already in use.
 - **Model recommendation:** under 7 GiB of memory (for 8 GB computers that report less), no model is recommended, but
   they can still be downloaded. A dedicated GPU with 3.5 GiB or more (4 GB cards) gets the 1.7B model whatever the
   memory. Smaller cards don't count, but llama-server still uses them.
@@ -211,7 +214,7 @@ model (262,144 tokens) used 19 GB on a 32 GB Mac.
   about 1 s.
 
 Still to test:
-- [ ] Both messages in the running app (only unit tested).
+- [ ] All three messages in the running app (only unit tested).
 - [ ] 0.6B on an 8 GB Windows PC: speed, and whether 7 GiB and 2 GiB are the right cutoffs.
 - [ ] 1.7B on a 4 GB dedicated GPU: check in the log that all layers are on the GPU.
 - [ ] Linux and Windows with a real server.

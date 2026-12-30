@@ -31,6 +31,7 @@ import types from './ActionTypes';
 // actions
 import * as ModalActions from './ModalActions';
 import { openAlertDialog, closeAlertDialog } from './AlertModalActions';
+import { disableAiOnLowMemory, showAiTurnedOff } from './ModelUpdatesActions';
 import * as AlertActions from './AlertActions';
 import * as BodyUIActions from './BodyUIActions';
 import { loadOlderOriginalLanguageResource } from './OriginalLanguageResourcesActions';
@@ -164,12 +165,18 @@ export const openTool = (name) => (dispatch, getData) => new Promise(async (reso
   dispatch(openAlertDialog(translate('tools.loading_tool_data'), true));
 
   try {
+    // before the tool reads its settings; wordAlignment has no AI suggestions
+    const lowMemory = name === WORD_ALIGNMENT ? null : await dispatch(disableAiOnLowMemory());
     dispatch({ type: types.OPEN_TOOL, name });
     await dispatch(prepareToolForLoading(name));
     dispatch(batchActions([
       closeAlertDialog(),
       BodyUIActions.toggleHomeView(false),
     ]));
+
+    if (lowMemory !== null) {
+      dispatch(showAiTurnedOff(lowMemory));
+    }
     dispatch(warnOnInvalidations(name));
   } catch (e) {
     console.warn('openTool()', e);
