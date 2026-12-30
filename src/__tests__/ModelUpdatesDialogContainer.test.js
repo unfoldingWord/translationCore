@@ -86,6 +86,21 @@ describe('ModelUpdatesDialogContainer recommendation', () => {
     expect(dialog.prop('optionalModel')).toBeNull();
   });
 
+  test('recommends no model with too little memory, and says so', async () => {
+    mockAiApis({
+      platform: 'win32', arch: 'x64', appleSilicon: false, totalMemory: 4 * 1024 ** 3, cpuCount: 8, avx2: true,
+    });
+
+    const dialog = (await openDialog()).find(ModelUpdateDialog);
+
+    expect(dialog.prop('recommendation')).toBeNull();
+    expect(dialog.prop('optionalModel')).toBeNull();
+    expect(dialog.prop('selectedModels')).toEqual(['uw-tw-qwen3-0.6b-Q6_K.gguf']); // only the installed one
+    const message = dialog.dive().find('#ai-not-recommended').text();
+    expect(message).toContain('updates.ai_not_recommended');
+    expect(message).toContain('4 GB');
+  });
+
   test('uses getHardware() and its GPUs when the bridge has it', async () => {
     mockAiApis(null);
     window.AiAPIs.localServer.getHardware = jest.fn(() => Promise.resolve({
@@ -169,5 +184,6 @@ describe('ModelUpdateDialog', () => {
 
   test('no message without a recommendation', () => {
     expect(render(null).find('#recommended-model').exists()).toBe(false);
+    expect(render(null).find('#ai-not-recommended').exists()).toBe(false);
   });
 });

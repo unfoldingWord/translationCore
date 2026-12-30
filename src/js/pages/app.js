@@ -23,6 +23,7 @@ import * as MigrationActions from '../actions/MigrationActions';
 import * as SettingsMigrationActions from '../actions/SettingsMigrationActions';
 import { loadLocalization, APP_LOCALE_SETTING } from '../actions/LocaleActions';
 import { getLocaleLoaded, getSetting } from '../selectors';
+import { showLowMemoryWarning } from '../actions/ModelUpdatesActions';
 import { loadTools } from '../actions/ToolActions';
 import { withLocale } from '../helpers/localeHelpers';
 import { injectFileLogging } from '../helpers/logger';
@@ -125,6 +126,9 @@ class Main extends Component {
       addTranslationForLanguage,
     } = this.props;
 
+    // sent by electronite/index.js when the bundled AI server starts with little memory available
+    ipcRenderer.on('ai-apis:local-server-low-memory', (event, memory) => this.props.showLowMemoryWarning(memory));
+
     if (NOT_TEST) {
       const { makeSureEnvInit } = require('../helpers/envHelpers');
       makeSureEnvInit('Main');
@@ -191,6 +195,7 @@ Main.propTypes = {
   isLocaleLoaded: PropTypes.bool,
   appLanguage: PropTypes.any,
   loadTools: PropTypes.func.isRequired,
+  showLowMemoryWarning: PropTypes.func.isRequired,
   initialize: PropTypes.func.isRequired,
 };
 
@@ -205,6 +210,7 @@ const mapDispatchToProps = {
   migrateResourcesFolder: MigrationActions.migrateResourcesFolder,
   loadLocalization,
   loadTools,
+  showLowMemoryWarning,
 };
 
 export default withLocalize(connect(

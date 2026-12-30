@@ -77,6 +77,26 @@ export function formatBytes(bytes) {
   return `${unit ? value.toFixed(1) : value} ${units[unit]}`;
 }
 
+let lowMemoryWarningShown = false; // once per session is enough
+
+/**
+ * Warns that little memory was available when the bundled llama-server started. Shown once per session, and not over
+ * another alert (it could be showing progress); then the next server start can show it.
+ * @param {{availableMemory: number}} memory - bytes, from LlamaServerManager's onLowMemory
+ * @return {function} thunk
+ */
+export function showLowMemoryWarning({ availableMemory }) {
+  return (dispatch, getState) => {
+    const { alertModalReducer } = getState();
+
+    if (lowMemoryWarningShown || (alertModalReducer && alertModalReducer.alertDialogVisibility)) {
+      return;
+    }
+    lowMemoryWarningShown = true;
+    dispatch(openAlertDialog(getTranslate(getState())('updates.low_available_memory', { memory: formatBytes(availableMemory) })));
+  };
+}
+
 /**
  * @param {string} heading
  * @param {string[]} lines - details, one per line

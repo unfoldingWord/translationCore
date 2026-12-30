@@ -57,6 +57,11 @@ const llamaServer = new LlamaServerManager({
   // records the running server so one left behind by a crash is stopped on the next launch
   pidFile: path.join(app.getPath('userData'), 'llama-server.pid'),
   runningUnderARM64Translation: app.runningUnderARM64Translation,
+  onLowMemory: (memory) => { // src/js/pages/app.js shows a warning
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('ai-apis:local-server-low-memory', memory);
+    }
+  },
 });
 
 let modelDownloadSignal = null; // cancel token for the model download in progress
