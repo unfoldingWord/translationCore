@@ -19,8 +19,12 @@ const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const net = require('net');
+const os = require('os');
 const path = require('path');
 const { getHardwareInfo, parseListDevices } = require('./hardwareInfo');
+const {
+  getAvailableMemory, getIdleUnloadSeconds, getMemoryLimits, LOW_AVAILABLE_MEMORY,
+} = require('./memoryLimits');
 
 const HOST = '127.0.0.1';
 const DEFAULT_START_TIMEOUT_MS = 60 * 1000; // router mode doesn't load a model at startup
@@ -34,11 +38,12 @@ const GENERIC_MODEL_NAME = 'local-model';
 
 /**
  * @param {object} model - entry from llama-server's router /v1/models
- * @return {boolean} true if the router reports the model as loaded
+ * @return {boolean} true if the router reports the model as loaded, or as sleeping (unloaded while idle, and loaded
+ *   again by the next request)
  */
 function isModelLoaded(model) {
   const status = model && model.status;
-  return (status && typeof status === 'object' ? status.value : status) === 'loaded';
+  return ['loaded', 'sleeping'].includes(status && typeof status === 'object' ? status.value : status);
 }
 
 // another program can take the free port between picking it and llama-server binding it; then try a new port
@@ -140,6 +145,14 @@ function buildServerArgs(options, modelsDir, port) {
 
   if (options.contextSize) {
     args.push('--ctx-size', String(options.contextSize));
+  }
+
+  if (options.cacheRamMiB !== undefined && options.cacheRamMiB !== null) {
+    args.push('--cache-ram', String(options.cacheRamMiB));
+  }
+
+  if (options.idleUnloadSeconds) {
+    args.push('--sleep-idle-seconds', String(options.idleUnloadSeconds));
   }
 
   if (options.cpuOnly) {
@@ -290,6 +303,8 @@ class LlamaServerManager {
     spawnFn = spawn,
     useProcessGroup = true,
     pidFile = null,
+    getMemoryFn = () => ({ totalMemory: os.totalmem(), availableMemory: getAvailableMemory(platform) }),
+    onLowMemory = null, // called with { totalMemory, availableMemory } when starting with little memory available
   }) {
     this.serverRoot = serverRoot;
     this.modelsDir = modelsDir;
@@ -298,6 +313,8 @@ class LlamaServerManager {
     this.arch = arch;
     this.runningUnderARM64Translation = !!runningUnderARM64Translation;
     this.spawnFn = spawnFn;
+    this.getMemoryFn = getMemoryFn;
+    this.onLowMemory = onLowMemory;
     this.useProcessGroup = useProcessGroup && platform !== 'win32';
 
     this.proc = null;
@@ -461,6 +478,23 @@ class LlamaServerManager {
   }
 
   /**
+   * For deciding whether to start using AI (disableAiOnLowMemory() in src/js/actions/ModelUpdatesActions.js).
+   * @return {{available: boolean, inUse: boolean, totalMemory: number, availableMemory: number, low: boolean}}
+   *   `available` - llama-server is bundled for this machine, `inUse` - it's running or starting, `low` - there's
+   *   less than LOW_AVAILABLE_MEMORY available. The memory is in bytes.
+   */
+  getMemoryStatus() {
+    const { totalMemory, availableMemory } = this.getMemoryFn();
+    return {
+      available: this.isAvailable(),
+      inUse: this.state === 'running' || this.state === 'starting',
+      totalMemory,
+      availableMemory,
+      low: availableMemory < LOW_AVAILABLE_MEMORY,
+    };
+  }
+
+  /**
    * @return {Promise<object>} getHardware() plus `gpus`, from listGpus()
    */
   async getHardwareWithGpus() {
@@ -532,7 +566,11 @@ class LlamaServerManager {
    * options. A server running with different options is restarted.
    * @param {object} [options]
    * @param {number} [options.modelsMax=1] - models loaded at once
-   * @param {number} [options.contextSize] - context size in tokens (default: from the model)
+   * @param {number} [options.contextSize] - context size in tokens (default: from the computer's memory,
+   *   see electronite/memoryLimits.js)
+   * @param {number} [options.cacheRamMiB] - most memory for cached prompts (default: from the computer's memory)
+   * @param {number} [options.idleUnloadSeconds] - unload the model after this long without a request, 0 for never
+   *   (default: 15 minutes, or 5 when little memory is available at the start)
    * @param {number|string} [options.gpuLayers] - layers to offload to the GPU (default: llama-server's choice)
    * @param {boolean} [options.cpuOnly] - don't use the GPU
    * @param {string[]} [options.extraArgs] - more llama-server command line arguments
@@ -664,6 +702,36 @@ class LlamaServerManager {
   }
 
   /**
+   * Fills in the context size, prompt cache size and idle unload time that the caller didn't set, from the memory the computer
+   * has and what's available now. Not part of `this.options`, so changes in available memory don't make
+   * start() restart a running server.
+   * @param {object} options
+   * @return {object} options with `contextSize`, `cacheRamMiB` and `idleUnloadSeconds`
+   */
+  withMemoryLimits(options) {
+    const { totalMemory, availableMemory } = this.getMemoryFn();
+    const modelSize = Math.max(0, ...scanModelsDir(this.modelsDir).map(m => m.size || 0));
+    const limits = getMemoryLimits({
+      totalMemory, availableMemory, modelSize,
+    });
+    const gib = bytes => (bytes / 1024 ** 3).toFixed(1);
+
+    this.log(`memory: ${gib(totalMemory)} GiB, ${gib(availableMemory)} GiB available, largest model ${gib(modelSize)} GiB`);
+
+    if (availableMemory < LOW_AVAILABLE_MEMORY && this.onLowMemory) {
+      this.onLowMemory({ totalMemory, availableMemory });
+    }
+    return {
+      ...options,
+      contextSize: options.contextSize || limits.contextSize,
+      cacheRamMiB: options.cacheRamMiB === undefined || options.cacheRamMiB === null ?
+        limits.cacheRamMiB : options.cacheRamMiB,
+      idleUnloadSeconds: options.idleUnloadSeconds === undefined || options.idleUnloadSeconds === null ?
+        getIdleUnloadSeconds(availableMemory) : options.idleUnloadSeconds,
+    };
+  }
+
+  /**
    * Spawns llama-server and waits until /health reports it ready.
    * @param {object} options
    * @return {Promise<object>} status
@@ -673,7 +741,6 @@ class LlamaServerManager {
     fs.mkdirSync(this.modelsDir, { recursive: true }); // so users can find where to put models
     const port = await getFreePort();
     const apiToken = crypto.randomBytes(24).toString('hex');
-    const args = buildServerArgs(options, this.modelsDir, port);
 
     this.options = options;
     this.port = port;
@@ -681,6 +748,7 @@ class LlamaServerManager {
     this.lastError = null;
     this.logLines = [];
     this.state = 'starting';
+    const args = buildServerArgs(this.withMemoryLimits(options), this.modelsDir, port);
     this.log(`starting ${exe} ${args.join(' ')}`);
 
     const proc = this.spawnFn(exe, args, {

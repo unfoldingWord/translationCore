@@ -7,6 +7,11 @@ const GIB = 1024 * 1024 * 1024;
  */
 export const MIN_MEMORY_FOR_LARGER_MODEL = 15 * GIB;
 /**
+ * With less memory than this, no model is recommended: the smallest one needs about 1.3 GB while it runs (estimated
+ * from measurements on a Mac). It's for 8 GB computers, which often report a bit less, as above.
+ */
+export const MIN_MEMORY_FOR_AI = 7 * GIB;
+/**
  * Fewer logical processors (cores x threads per core, as os.cpus() counts them) than this counts as an older
  * processor. A 4-thread Intel Core i5-6440HQ with 20 GB took about 4 seconds per suggestion with the 1.7B model.
  */
@@ -30,8 +35,9 @@ export const MIN_MEMORY_FOR_LARGEST_MODEL = 16 * GIB;
 /**
  * A dedicated GPU (its own memory) with at least this much runs the 1.7B model (1.26 GB plus context) whatever the
  * processor or system memory. About twice what the model needs, to be safe: the user can always try a larger model.
+ * It's for 4 GB cards, which can report a bit less.
  */
-export const MIN_GPU_MIB_FOR_LARGER_MODEL = 4 * 1024;
+export const MIN_GPU_MIB_FOR_LARGER_MODEL = 3.5 * 1024;
 /** A dedicated GPU with at least this much can try the uW 4B model (2.9 GB plus context). Also about twice its need. */
 export const MIN_GPU_MIB_FOR_LARGEST_MODEL = 8 * 1024;
 
@@ -101,10 +107,24 @@ export function getDedicatedGpu(hardware) {
 }
 
 /**
+ * @param {object} hardware - from getHardwareInfo() in ModelUpdatesActions
+ * @return {boolean} true if the computer has too little memory for any model, unless a dedicated GPU of at least
+ *   MIN_GPU_MIB_FOR_LARGER_MODEL can hold one. false if the hardware is unknown.
+ */
+export function hasTooLittleMemoryForAi(hardware) {
+  if (!hardware || typeof hardware.totalMemory !== 'number' || hardware.totalMemory >= MIN_MEMORY_FOR_AI) {
+    return false;
+  }
+
+  const gpu = getDedicatedGpu(hardware);
+  return !(gpu && gpu.memoryMiB >= MIN_GPU_MIB_FOR_LARGER_MODEL);
+}
+
+/**
  * @param {object} hardware - from getHardwareInfo() in ModelUpdatesActions (getStatus().hardware plus `gpus`)
  * @return {{size: string, reasons: string[], gpu: (object|undefined)}|null} '0.6b' with the reasons, or '1.7b' with none.
  *   With a dedicated GPU of at least MIN_GPU_MIB_FOR_LARGER_MODEL, it's '1.7b' with that `gpu`, whatever the
- *   processor or memory. null if the hardware is unknown.
+ *   processor or memory. null if the hardware is unknown or has too little memory for any model.
  */
 export function getRecommendedModelSize(hardware) {
   if (!hardware || typeof hardware.totalMemory !== 'number') {
@@ -122,6 +142,11 @@ export function getRecommendedModelSize(hardware) {
     return {
       size: '1.7b', reasons: [], gpu,
     };
+  }
+
+  if (hasTooLittleMemoryForAi(hardware)) {
+    console.log('getRecommendedModelSize() - too little memory for AI, no recommendation', { totalMemory: hardware.totalMemory, gpus });
+    return null;
   }
 
   const reasons = [];
@@ -156,7 +181,7 @@ export function getRecommendedModelSize(hardware) {
  * @param {Array<{name: string}>} models - e.g. from models.checkForUpdates()
  * @param {object} hardware - getStatus().hardware from electronite/hardwareInfo.js
  * @return {{model: object, size: string, reasons: string[]}|null} the first model in list order that
- *   matches the recommended size, or null if the hardware is unknown or no model matches
+ *   matches the recommended size, or null if the hardware is unknown, has too little memory for AI, or no model matches
  */
 export function findRecommendedModel(models, hardware) {
   const recommendation = getRecommendedModelSize(hardware);

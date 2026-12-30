@@ -270,6 +270,38 @@ describe('LlamaServerManager', () => {
     }]);
   });
 
+  test('limits context and prompt cache by the memory at each start, unless the caller sets them', async () => {
+    const GIB = 1024 ** 3;
+    let availableMemory = 20 * GIB;
+    const { spawnFn, calls } = makeFakeSpawn();
+    const onLowMemory = jest.fn();
+    const manager = makeManager({
+      spawnFn, onLowMemory, getMemoryFn: () => ({ totalMemory: 32 * GIB, availableMemory }),
+    });
+    const argsOf = call => call.args.join(' ');
+
+    await manager.start();
+    expect(argsOf(calls[0])).toContain('--ctx-size 8192 --cache-ram 1024 --sleep-idle-seconds 900');
+
+    // a change in available memory doesn't restart a running server, but counts at the next start
+    availableMemory = 1.5 * GIB;
+    await manager.start();
+    expect(calls).toHaveLength(1);
+    expect(onLowMemory).not.toHaveBeenCalled();
+    await manager.stop();
+    await manager.start();
+    expect(argsOf(calls[1])).toContain('--ctx-size 4096 --cache-ram 256 --sleep-idle-seconds 300');
+    expect(onLowMemory).toHaveBeenCalledWith({ totalMemory: 32 * GIB, availableMemory });
+    expect(manager.getStatus().log.join('\n')).toContain('1.5 GiB available');
+
+    await manager.start({
+      contextSize: 6000, cacheRamMiB: 0, idleUnloadSeconds: 0,
+    });
+    expect(argsOf(calls[2])).toContain('--ctx-size 6000 --cache-ram 0');
+    expect(argsOf(calls[2])).not.toContain('--sleep-idle-seconds');
+    await manager.stop();
+  });
+
   test('starts the router, creates the models folder, lists models from the server, and stops', async () => {
     const serverModels = [{
       id: 'qwen3-8b', object: 'model', status: { value: 'unloaded' },
@@ -336,6 +368,35 @@ describe('LlamaServerManager', () => {
     await expect(manager.getClientOptions({ localServer: true, model: 'llama-70b' }))
       .rejects.toThrow('Available models: gemma-3-4b, qwen3-8b');
     expect(calls).toHaveLength(1);
+    await manager.stop();
+  });
+
+  test('getMemoryStatus tells whether memory is low and the server is in use', async () => {
+    const GIB = 1024 ** 3;
+    let availableMemory = 1.9 * GIB;
+    const { spawnFn } = makeFakeSpawn();
+    const manager = makeManager({ spawnFn, getMemoryFn: () => ({ totalMemory: 8 * GIB, availableMemory }) });
+
+    expect(manager.getMemoryStatus()).toEqual({
+      available: true, inUse: false, totalMemory: 8 * GIB, availableMemory, low: true,
+    });
+
+    availableMemory = 2 * GIB;
+    await manager.start();
+    expect(manager.getMemoryStatus()).toEqual(expect.objectContaining({ inUse: true, low: false }));
+    await manager.stop();
+    expect(manager.getMemoryStatus().inUse).toBe(false);
+  });
+
+  test('getClientOptions keeps using a model that is sleeping (unloaded while idle)', async () => {
+    const { spawnFn } = makeFakeSpawn({
+      models: [
+        { id: 'a', status: { value: 'unloaded' } },
+        { id: 'b', status: { value: 'sleeping' } },
+      ],
+    });
+    const manager = makeManager({ spawnFn });
+    expect((await manager.getClientOptions({ localServer: true })).model).toBe('b');
     await manager.stop();
   });
 

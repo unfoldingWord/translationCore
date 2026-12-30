@@ -11,13 +11,16 @@ import {
 } from '../actions/ModelUpdatesActions';
 // components
 import ModelUpdateDialog from '../components/dialogComponents/ModelUpdateDialog';
-import { findOptionalLargestModel, findRecommendedModel } from '../helpers/modelRecommendationHelpers';
+import {
+  findOptionalLargestModel, findRecommendedModel, hasTooLittleMemoryForAi,
+} from '../helpers/modelRecommendationHelpers';
 
 /**
  * When opened, checks the AI models in ~/translationCore/models against the release, and lists the missing or
  * changed ones so the user can pick which to download. If the model recommended for this computer is in the
  * list, it's the only one checked. Otherwise only the updates to models already installed are checked. On a
- * computer with a newer processor and more than 16 GB, it also mentions the 4B model, unchecked.
+ * computer with a newer processor and more than 16 GB, it also mentions the 4B model, unchecked. With too little
+ * memory for any model, it recommends against using them, but they can still be downloaded.
  *
  * @class
  *
@@ -31,7 +34,7 @@ class ModelUpdatesDialogContainer extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      models: [], selectedModels: [], recommendation: null, optionalModel: null,
+      models: [], selectedModels: [], recommendation: null, optionalModel: null, lowMemory: null,
     };
     this._handleClose = this._handleClose.bind(this);
     this._handleDownload = this._handleDownload.bind(this);
@@ -65,8 +68,10 @@ class ModelUpdatesDialogContainer extends React.Component {
       [recommendation.model.name] :
       models.filter(model => model.local).map(model => model.name);
 
+    const lowMemory = hasTooLittleMemoryForAi(hardware) ? hardware.totalMemory : null;
+
     this.setState({
-      models, selectedModels, recommendation, optionalModel,
+      models, selectedModels, recommendation, optionalModel, lowMemory,
     });
   }
 
@@ -79,7 +84,7 @@ class ModelUpdatesDialogContainer extends React.Component {
    */
   _close() {
     this.setState({
-      models: [], selectedModels: [], recommendation: null, optionalModel: null,
+      models: [], selectedModels: [], recommendation: null, optionalModel: null, lowMemory: null,
     });
     this.props.onClose();
   }
@@ -120,7 +125,7 @@ class ModelUpdatesDialogContainer extends React.Component {
   render() {
     const { open, translate } = this.props;
     const {
-      models, selectedModels, recommendation, optionalModel,
+      models, selectedModels, recommendation, optionalModel, lowMemory,
     } = this.state;
 
     if (!models.length) {
@@ -135,6 +140,7 @@ class ModelUpdatesDialogContainer extends React.Component {
         selectedModels={selectedModels}
         recommendation={recommendation}
         optionalModel={optionalModel}
+        lowMemory={lowMemory}
         onModelSelection={this._handleModelSelection}
         onSelectAll={this._handleSelectAll}
         onDownload={this._handleDownload}
