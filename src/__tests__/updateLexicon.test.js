@@ -18,7 +18,9 @@ jest.unmock('adm-zip');
 const OLD_ENTRIES = { 1: { brief: 'old 1', long: 'old long 1' }, 2: { brief: 'two', long: 'long two' } };
 const NEW_ENTRIES = {
   1: {
-    brief: 'new 1', long: 'new long 1', senses: [{ id: '1' }],
+    brief: 'new 1', long: 'new long 1', senses: [{
+      id: '1', synonyms: ['x'], references: ['jhn 3:16'],
+    }], notes: [], entries: [{ refs: { JHN: '3:16' } }],
   },
   2: { brief: 'two', long: 'long two' },
   10: {
@@ -63,11 +65,12 @@ function getArchive(name, entries, { contentPath = 'ugl/v0/content', index = nul
   return zip.toBuffer();
 }
 
-/** substitute for DCS: repos is { [repo]: { manifest, archive } } */
+/** substitute for DCS: repos is { [repo]: { manifest, archive, release } }, release is by default the manifest's version */
 function getSource(repos) {
   return {
     getCommit: jest.fn(repo => Promise.resolve(repos[repo] ? {
       sha: 'abc123', date: '2026-12-23T18:14:30Z', owner: repo.split('/')[0],
+      release: repos[repo].release || `v${parseManifest(repos[repo].manifest).version}`,
     } : null)),
     getManifest: jest.fn(repo => Promise.resolve(repos[repo].manifest)),
     getArchive: jest.fn(repo => Promise.resolve(repos[repo].archive)),
@@ -104,7 +107,6 @@ describe('parseManifest', () => {
   });
 
   it.each([
-    ['version', getManifest('en', 'ugl', 'latest')],
     ['language', getManifest('../en', 'ugl', '1')],
     ['lexicon', getManifest('en', 'tn', '1')],
     ['empty file', ''],
@@ -170,7 +172,7 @@ describe('updateLexicon', () => {
     const zipEntries = zip.getEntries();
     expect(zipEntries.map(({ entryName }) => entryName)).toEqual(['content/', 'content/1.json', 'content/10.json', 'content/2.json']);
     expect((zipEntries[0].attr >>> 16).toString(8)).toEqual('40755');
-    expect(JSON.parse(zip.readAsText('content/1.json'))).toEqual({ brief: 'new 1', long: 'new long 1' });
+    expect(JSON.parse(zip.readAsText('content/1.json'))).toEqual(NEW_ENTRIES[1]);
     expect(JSON.parse(zip.readAsText('content/10.json'))).toEqual(NEW_ENTRIES[10]);
   });
 
@@ -181,7 +183,17 @@ describe('updateLexicon', () => {
       action: 'updated', bundledFolder: null, added: ['1', '2', '10'], changed: [], missing: [], warnings: [],
     });
     expect(listVersions('en', 'ugl')).toEqual(['v0.5_unfoldingWord']);
-    expect(fs.readdirSync(path.join(lexiconPath('en', 'ugl'), 'v0.5_unfoldingWord'))).toEqual(['contents.zip']);
+    expect(fs.readdirSync(path.join(lexiconPath('en', 'ugl'), 'v0.5_unfoldingWord'))).toEqual(['contents.zip', 'format.json']);
+  });
+
+  it('replaces the same version if it was bundled in an older format, once', async () => {
+    addBundled('en', 'ugl', 'v0.5_unfoldingWord');
+    const entries = { ...NEW_ENTRIES, 2: { ...OLD_ENTRIES[2], senses: [{ glosses: ['God'], id: '1' }] } };
+    const update = () => updateLexicon(resourcesPath, 'unfoldingWord/en_ugl', { source: greekSource('0.5', entries) });
+    expect((await update()).action).toEqual('updated');
+    const zip = new AdmZip(path.join(lexiconPath('en', 'ugl'), 'v0.5_unfoldingWord', 'contents.zip'));
+    expect(JSON.parse(zip.readAsText('content/2.json'))).toEqual(entries[2]);
+    expect((await update()).action).toEqual('skipped');
   });
 
   it('removes all the older versions, of any org, and only from that lexicon', async () => {
@@ -210,6 +222,41 @@ describe('updateLexicon', () => {
     expect(result.action).toEqual('skipped');
     expect(source.getArchive).not.toHaveBeenCalled();
     expect(listVersions('en', 'ugl')).toEqual(['v0.4_Door43-Catalog']);
+  });
+
+  it.each([
+    ['0.4', '0.4'],
+    ['latest', 'latest'],
+    ['', 'missing'],
+  ])('uses the version of the release tag, and warns if the manifest has "%s"', async (manifestVersion, shown) => {
+    addBundled('en', 'ugl', 'v0.4_unfoldingWord', OLD_ENTRIES, { 'format.json': { format: 2 } });
+    const manifest = getManifest('en', 'ugl', manifestVersion);
+    const source = getSource({
+      'unfoldingWord/en_ugl': {
+        manifest, archive: getArchive('en_ugl', NEW_ENTRIES), release: 'v0.4.1',
+      },
+    });
+
+    const result = await updateLexicon(resourcesPath, 'unfoldingWord/en_ugl', { source });
+
+    expect(result).toMatchObject({ action: 'updated', folder: 'v0.4.1_unfoldingWord' });
+    expect(result.warnings).toEqual([`dublin_core.version in manifest.yaml is ${shown}, but the release is v0.4.1`]);
+    expect(listVersions('en', 'ugl')).toEqual(['v0.4.1_unfoldingWord']);
+  });
+
+  it('warns about the manifest version when it skips too', async () => {
+    addBundled('en', 'ugl', 'v0.5_unfoldingWord', OLD_ENTRIES, { 'format.json': { format: 2 } });
+    const source = getSource({ 'unfoldingWord/en_ugl': { manifest: getManifest('en', 'ugl', '0.6'), release: 'v0.5' } });
+    const result = await updateLexicon(resourcesPath, 'unfoldingWord/en_ugl', { source });
+    expect(result.action).toEqual('skipped');
+    expect(result.warnings).toHaveLength(1);
+  });
+
+  it('rejects a release tag that is not a version', async () => {
+    addBundled('en', 'ugl', 'v0.4_unfoldingWord');
+    const source = getSource({ 'unfoldingWord/en_ugl': { manifest: getManifest('en', 'ugl', '0.5'), release: 'v0.5-rc1' } });
+    await expect(updateLexicon(resourcesPath, 'unfoldingWord/en_ugl', { source })).rejects.toThrow('v0.5-rc1');
+    expect(listVersions('en', 'ugl')).toEqual(['v0.4_unfoldingWord']);
   });
 
   it('compares versions as numbers', async () => {
@@ -302,5 +349,13 @@ describe('updateAllLexicons', () => {
     ]);
     expect(listVersions('en', 'ugl')).toEqual(['v0.5_unfoldingWord']);
     expect(listVersions('ru', 'ugl')).toEqual(['v0.1_Door43-Catalog']);
+  });
+
+  it('uses the uhal repo of the Hebrew lexicon, for the uhl folder', async () => {
+    addBundled('en', 'uhl', 'v0.2_unfoldingWord');
+    const source = getSource({ 'unfoldingWord/en_uhal': { manifest: getManifest('en', 'uhal', '0.3', './uhl/v0/content'), archive: getArchive('en_uhal', NEW_ENTRIES, { contentPath: 'uhl/v0/content' }) } });
+    const results = await updateAllLexicons(resourcesPath, { source });
+    expect(results.map(({ repo, action }) => [repo, action])).toEqual([['unfoldingWord/en_uhal', 'updated']]);
+    expect(listVersions('en', 'uhl')).toEqual(['v0.3_unfoldingWord']);
   });
 });

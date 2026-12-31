@@ -59,6 +59,7 @@ function formatDate(isoDate) {
  * @property {array} selectedModels - names of the checked models
  * @property {object} [recommendation] - from findRecommendedModel(): the model recommended for this computer
  * @property {object} [optionalModel] - from findOptionalLargestModel(): a larger model the user could try
+ * @property {number} [lowMemory] - the computer's memory in bytes, when it's too little to recommend any model
  * @property {func} onModelSelection - called with a model name to toggle it
  * @property {func} onSelectAll - toggles all the models
  * @property {func} onDownload - downloads the checked models
@@ -72,6 +73,7 @@ function ModelUpdateDialog({
   selectedModels,
   recommendation,
   optionalModel,
+  lowMemory,
   onModelSelection,
   onSelectAll,
   onDownload,
@@ -102,6 +104,11 @@ function ModelUpdateDialog({
         <h4 style={styles.header}>
           {translate('updates.select_the_models_to_download')}
         </h4>
+        {typeof lowMemory === 'number' && (
+          <div style={styles.recommendation} id="ai-not-recommended">
+            {translate('updates.ai_not_recommended', { memory: `${Math.round(lowMemory / (1024 ** 3))} GB` })}
+          </div>
+        )}
         {(recommendation || optionalModel) && (
           <div style={styles.recommendation} id="recommended-model">
             {recommendation && translate('updates.recommended_model', {
@@ -190,6 +197,7 @@ ModelUpdateDialog.propTypes = {
   selectedModels: PropTypes.array.isRequired,
   recommendation: PropTypes.object,
   optionalModel: PropTypes.object,
+  lowMemory: PropTypes.number,
   onModelSelection: PropTypes.func.isRequired,
   onSelectAll: PropTypes.func.isRequired,
   onDownload: PropTypes.func.isRequired,

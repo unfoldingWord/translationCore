@@ -34,6 +34,36 @@ describe('getMissingResources installs bundled lexicons', () => {
     });
   });
 
+  describe('in the current format', () => {
+    beforeEach(() => {
+      fs.outputJsonSync(path.join(bundledPath, 'v0.5_unfoldingWord', 'format.json'), { format: 2 });
+    });
+
+    it('when the same version is installed in an older format', () => {
+      fs.outputJsonSync(path.join(installedPath, entryPath('v0.5_unfoldingWord')), { brief: 'old' });
+      fs.outputJsonSync(path.join(installedPath, 'v0.5_unfoldingWord', 'content', '2.json'), { brief: 'old' });
+      getMissingResources();
+      expect(fs.readJsonSync(path.join(installedPath, entryPath('v0.5_unfoldingWord')))).toEqual({ brief: 'new' });
+      expect(fs.existsSync(path.join(installedPath, 'v0.5_unfoldingWord', 'content', '2.json'))).toBeFalsy();
+      expect(fs.readJsonSync(path.join(installedPath, 'v0.5_unfoldingWord', 'format.json'))).toEqual({ format: 2 });
+    });
+
+    ['v0.6_unfoldingWord', 'v0.5_Door43-Catalog'].forEach(installed => {
+      it(`but not when ${installed} is installed in an older format`, () => {
+        fs.outputJsonSync(path.join(installedPath, entryPath(installed)), { brief: 'downloaded' });
+        getMissingResources();
+        expect(fs.readdirSync(installedPath)).toEqual([installed]);
+      });
+    });
+
+    it('but not when the same version is installed in the same format', () => {
+      fs.outputJsonSync(path.join(installedPath, entryPath('v0.5_unfoldingWord')), { brief: 'downloaded' });
+      fs.outputJsonSync(path.join(installedPath, 'v0.5_unfoldingWord', 'format.json'), { format: 2 });
+      getMissingResources();
+      expect(fs.readJsonSync(path.join(installedPath, entryPath('v0.5_unfoldingWord')))).toEqual({ brief: 'downloaded' });
+    });
+  });
+
   it('and copies the display settings to a newer installed version', () => {
     fs.outputFileSync(path.join(bundledPath, 'v0.5_unfoldingWord', 'config.json'), '{"fontSize":"1.2em"}');
     fs.outputJsonSync(path.join(installedPath, entryPath('v0.6_unfoldingWord')), { brief: 'downloaded' });

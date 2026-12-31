@@ -57,6 +57,11 @@ const llamaServer = new LlamaServerManager({
   // records the running server so one left behind by a crash is stopped on the next launch
   pidFile: path.join(app.getPath('userData'), 'llama-server.pid'),
   runningUnderARM64Translation: app.runningUnderARM64Translation,
+  onLowMemory: (memory) => { // src/js/pages/app.js shows a warning
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('ai-apis:local-server-low-memory', memory);
+    }
+  },
 });
 
 let modelDownloadSignal = null; // cancel token for the model download in progress
@@ -71,6 +76,7 @@ function exposeAiApiQueryToMainWindow(window) {
   ipcMain.removeHandler('ai-apis:local-server-stop');
   ipcMain.removeHandler('ai-apis:local-server-status');
   ipcMain.removeHandler('ai-apis:local-server-hardware');
+  ipcMain.removeHandler('ai-apis:local-server-memory');
   ipcMain.removeHandler('ai-apis:local-server-models');
   ipcMain.removeHandler('ai-apis:models-check-updates');
   ipcMain.removeHandler('ai-apis:models-download');
@@ -120,6 +126,15 @@ function exposeAiApiQueryToMainWindow(window) {
     }
 
     return llamaServer.getHardwareWithGpus();
+  });
+
+  // eslint-disable-next-line require-await
+  ipcMain.handle('ai-apis:local-server-memory', async (event) => {
+    if (!window || event.sender !== window.webContents) {
+      throw new Error('ai-apis:local-server-memory is only available from the main window');
+    }
+
+    return llamaServer.getMemoryStatus();
   });
 
   ipcMain.handle('ai-apis:query', async (event, query, options = {}) => {

@@ -5,12 +5,14 @@
  *
  * - With a repo (e.g. unfoldingWord/en_ugl) it updates that lexicon, or adds it if there is none yet.
  * - Without one it updates each lexicon in <path to resources>/<lang>/lexicons/ that has a newer version in
- *   unfoldingWord/<lang>_<ugl|uhl>.
+ *   unfoldingWord/<lang>_<ugl|uhal|uhl>. The Hebrew lexicon is uhl in tcResources, but its repo can have either name.
  *
  * The new folder is named for the version and org of the repo, e.g. v0.5_unfoldingWord. It replaces the older versions,
  *   whichever org they are from.
- * The source version is dublin_core.version in the repo's manifest.yaml. A lexicon is only updated if that is newer than
- *   the bundled version, because the app installs and uses the highest version.
+ * The source version is the tag of the release (e.g. v0.6), as in the app's "Check for content updates". There is a warning
+ *   if dublin_core.version in the repo's manifest.yaml is different. A lexicon is only updated if the source is newer than the
+ *   bundled version, because the app installs and uses the highest version. The same version is also updated if it was
+ *   bundled in an older format (format.json, see LEXICON_FORMAT in tc-source-content-updater), with less of each entry.
  *
  * Only releases are used, never a branch such as master.
  *
@@ -23,13 +25,18 @@ const path = require('path-extra');
 const fs = require('fs-extra');
 const axios = require('axios');
 const AdmZip = require('adm-zip');
+const isEqual = require('deep-equal');
 const yaml = require('yamljs');
-const { apiHelpers, resourcesHelpers } = require('tc-source-content-updater');
+const {
+  apiHelpers, lexiconHelpers, resourcesHelpers,
+} = require('tc-source-content-updater');
 
 const DCS_URL = 'https://git.door43.org';
 const LEXICON_OWNER = 'unfoldingWord';
 const LEXICON_IDS = ['ugl', 'uhl'];
-const ENTRY_FIELDS = ['brief', 'long', 'brief_modern', 'long_modern']; // the fields that the app uses
+const {
+  LEXICON_FORMAT, LEXICON_FORMAT_FILE, getLexiconFormat, getLexiconId, getLexiconRepoIds,
+} = lexiconHelpers;
 const CONTENTS_ZIP = 'contents.zip';
 const INDEX_JSON = 'index.json';
 const CONFIG_JSON = 'config.json';
@@ -79,13 +86,14 @@ const dcsSource = {
 /**
  * gets what we need from a lexicon's manifest.yaml
  * @param {string} manifestText
- * @return {{languageId: string, lexiconId: string, version: string, contentPath: string}}
+ * @return {{languageId: string, lexiconId: string, version: string, contentPath: string}} version is only to check against
+ *   the release tag, and is empty if there is none
  */
 function parseManifest(manifestText) {
   const manifest = yaml.parse(manifestText) || {};
   const core = manifest.dublin_core || {};
   const languageId = core.language && core.language.identifier;
-  const lexiconId = core.identifier;
+  const lexiconId = getLexiconId(core.identifier); // uhal is uhl
   const version = String(core.version === undefined ? '' : core.version).replace(/^v/i, '');
 
   if (!/^[a-z0-9-]+$/i.test(languageId || '')) {
@@ -93,14 +101,10 @@ function parseManifest(manifestText) {
   }
 
   if (!LEXICON_IDS.includes(lexiconId)) {
-    throw new Error(`manifest.yaml dublin_core.identifier should be one of ${LEXICON_IDS.join(', ')}, but is ${lexiconId}`);
+    throw new Error(`manifest.yaml dublin_core.identifier should be one of ${LEXICON_IDS.join(', ')}, but is ${core.identifier}`);
   }
 
-  if (!/^\d+(\.\d+){0,2}$/.test(version)) {
-    throw new Error(`manifest.yaml has an invalid dublin_core.version: ${core.version}`);
-  }
-
-  const project = (manifest.projects || []).find(({ identifier }) => identifier === lexiconId);
+  const project = (manifest.projects || []).find(({ identifier }) => getLexiconId(identifier) === lexiconId);
 
   if (!project || !project.path) {
     throw new Error(`manifest.yaml has no path for project ${lexiconId}`);
@@ -108,6 +112,20 @@ function parseManifest(manifestText) {
   return {
     languageId, lexiconId, version, contentPath: path.posix.normalize(project.path).replace(/\/$/, ''),
   };
+}
+
+/**
+ * gets the version of a release from its tag
+ * @param {string} tag - e.g. v0.6
+ * @return {string} e.g. 0.6
+ */
+function getReleaseVersion(tag) {
+  const match = /^v?(\d+(\.\d+){0,2})$/i.exec(tag || '');
+
+  if (!match) {
+    throw new Error(`The release tag should be a version such as v0.6, but is ${tag}`);
+  }
+  return match[1];
 }
 
 /**
@@ -146,7 +164,7 @@ function readEntries(zip, folder) {
  * reads and validates the lexicon in a repo archive
  * @param {Buffer} archive
  * @param {string} contentPath - path of the entries in the repo
- * @return {{entries: Object, index: Buffer|null, emptyBriefs: string[]}} entries have only the fields that the app uses
+ * @return {{entries: Object, index: Buffer|null, emptyBriefs: string[]}} entries have everything that is in the repo
  */
 function readRepoLexicon(archive, contentPath) {
   const zip = new AdmZip(archive);
@@ -168,23 +186,12 @@ function readRepoLexicon(archive, contentPath) {
     throw new Error(`Entries without a "long" text: ${summarizeIds(invalid)}`);
   }
 
-  const entries = {};
-
-  for (const id of ids) {
-    entries[id] = { brief: '' };
-
-    for (const field of ENTRY_FIELDS) {
-      if (repoEntries[id][field]) {
-        entries[id][field] = repoEntries[id][field];
-      }
-    }
-  }
 
   const indexEntry = zip.getEntry(path.posix.join(path.posix.dirname(folder), INDEX_JSON));
   return {
-    entries,
+    entries: repoEntries,
     index: indexEntry ? indexEntry.getData() : null,
-    emptyBriefs: ids.filter(id => !entries[id].brief),
+    emptyBriefs: ids.filter(id => !repoEntries[id].brief),
   };
 }
 
@@ -243,7 +250,7 @@ function findBundledLexicons(resourcesPath) {
  * @return {{added: string[], changed: string[], missing: string[]}} entry ids
  */
 function compareEntries(oldEntries, newEntries) {
-  const isSame = (a, b) => ENTRY_FIELDS.every(field => (a[field] || '') === (b[field] || ''));
+  const isSame = (a, b) => isEqual(a, b);
   return {
     added: Object.keys(newEntries).filter(id => !oldEntries[id]),
     changed: Object.keys(newEntries).filter(id => oldEntries[id] && !isSame(oldEntries[id], newEntries[id])),
@@ -310,6 +317,8 @@ function installLexicon(resourcesPath, lexicon, bundled) {
       warnings.push(`no ${INDEX_JSON} in the repo or bundled`);
     }
 
+    fs.writeJsonSync(path.join(tempPath, LEXICON_FORMAT_FILE), { format: LEXICON_FORMAT });
+
     if (bundledFile(CONFIG_JSON)) { // display settings (font and fontSize)
       fs.copySync(bundledFile(CONFIG_JSON), path.join(tempPath, CONFIG_JSON));
     }
@@ -348,8 +357,9 @@ async function updateLexicon(resourcesPath, repo, options = {}) {
     return { repo, action: 'no release found' };
   }
 
+  const version = getReleaseVersion(commit.release);
   const {
-    languageId, lexiconId, version, contentPath,
+    languageId, lexiconId, version: manifestVersion, contentPath,
   } = parseManifest(await source.getManifest(repo, commit.sha));
 
   if (expected && (expected.languageId !== languageId || expected.lexiconId !== lexiconId)) {
@@ -357,11 +367,16 @@ async function updateLexicon(resourcesPath, repo, options = {}) {
   }
 
   const bundled = getBundledLexicon(resourcesPath, languageId, lexiconId);
-  const isNewer = !bundled || resourcesHelpers.compareVersions(version, bundled.folder) > 0;
   const folder = `v${version}${apiHelpers.OWNER_SEPARATOR}${commit.owner}`;
+  const isOldFormat = !!bundled && bundled.folder === folder && getLexiconFormat(bundled.path) < LEXICON_FORMAT;
+  const isNewer = !bundled || isOldFormat || resourcesHelpers.compareVersions(version, bundled.folder) > 0;
   const result = {
     repo, release: commit.release, commit: commit.sha, bundledFolder: bundled && bundled.folder, folder, action: 'skipped', warnings: [],
   };
+
+  if (manifestVersion !== version) {
+    result.warnings.push(`dublin_core.version in manifest.yaml is ${manifestVersion || 'missing'}, but the release is ${commit.release}`);
+  }
 
   if (!isNewer && !checkContent) {
     return result;
@@ -415,10 +430,21 @@ async function updateLexicon(resourcesPath, repo, options = {}) {
  */
 function updateAllLexicons(resourcesPath, options = {}) {
   return Promise.all(findBundledLexicons(resourcesPath).map(async expected => {
-    const repo = `${LEXICON_OWNER}/${expected.languageId}_${expected.lexiconId}`;
+    let repo;
 
     try {
-      return await updateLexicon(resourcesPath, repo, { ...options, expected });
+      let result;
+
+      for (const repoId of getLexiconRepoIds(expected.lexiconId)) { // preferred name first
+        repo = `${LEXICON_OWNER}/${expected.languageId}_${repoId}`;
+        // eslint-disable-next-line no-await-in-loop
+        result = await updateLexicon(resourcesPath, repo, { ...options, expected });
+
+        if (result.commit) { // it has a release
+          break;
+        }
+      }
+      return result;
     } catch (error) {
       return {
         repo, action: 'failed', error,

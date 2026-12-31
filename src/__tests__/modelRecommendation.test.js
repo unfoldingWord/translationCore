@@ -4,6 +4,7 @@ import {
   findOptionalLargestModel,
   findRecommendedModel,
   getRecommendedModelSize,
+  hasTooLittleMemoryForAi,
   isOldProcessor,
   REASON_LOW_MEMORY,
   REASON_OLD_PROCESSOR,
@@ -281,6 +282,38 @@ describe('isIntegratedGpuName', () => {
   });
 });
 
+describe('hasTooLittleMemoryForAi', () => {
+  test('below 7 GiB no model is recommended', () => {
+    for (const totalMemory of [4 * GIB, 6 * GIB, 6.9 * GIB]) {
+      expect(hasTooLittleMemoryForAi(pc({ totalMemory }))).toBe(true);
+      expect(getRecommendedModelSize(pc({ totalMemory }))).toBeNull();
+      expect(findRecommendedModel(MODELS, pc({ totalMemory }))).toBeNull();
+    }
+  });
+
+  test('an 8 GB computer reporting a bit less is enough', () => {
+    expect(hasTooLittleMemoryForAi(pc({ totalMemory: 7 * GIB }))).toBe(false);
+    expect(getRecommendedModelSize(pc({ totalMemory: 7.4 * GIB })).size).toBe('0.6b');
+  });
+
+  test('a dedicated GPU of 4 GB makes up for it, a smaller or built-in one does not', () => {
+    const withGpu = (memoryMiB, integrated) => pc({
+      totalMemory: 4 * GIB, gpus: [{
+        name: 'GPU', memoryMiB, integrated,
+      }],
+    });
+    expect(hasTooLittleMemoryForAi(withGpu(4096, false))).toBe(false);
+    expect(getRecommendedModelSize(withGpu(4096, false)).size).toBe('1.7b');
+    expect(hasTooLittleMemoryForAi(withGpu(2048, false))).toBe(true);
+    expect(hasTooLittleMemoryForAi(withGpu(8192, true))).toBe(true);
+  });
+
+  test('false when the hardware is unknown', () => {
+    expect(hasTooLittleMemoryForAi(null)).toBe(false);
+    expect(hasTooLittleMemoryForAi({})).toBe(false);
+  });
+});
+
 describe('dedicated GPU', () => {
   const i5 = gpus => pc({
     avx2: true, cpuCount: 4, totalMemory: 8 * GB, cpuModel: 'Intel(R) Core(TM) i5-6440HQ CPU @ 2.60GHz', gpus,
@@ -297,6 +330,11 @@ describe('dedicated GPU', () => {
     expect(result.size).toBe('1.7b');
     expect(result.reasons).toEqual([]);
     expect(result.gpu.name).toBe('NVIDIA GeForce GTX 960M');
+  });
+
+  test('a 4 GB card reporting a bit less counts', () => {
+    expect(getRecommendedModelSize(i5([card(3584)])).size).toBe('1.7b');
+    expect(getRecommendedModelSize(i5([card(3583)])).size).toBe('0.6b');
   });
 
   test('a built-in GPU or a small card does not count', () => {
